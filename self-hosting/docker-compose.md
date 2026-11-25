@@ -1,0 +1,80 @@
+# Docker Compose
+
+The Compose setup runs PostgreSQL, the API and the panel on one machine. It is the quickest way to get a working instance.
+
+## Download the files
+
+- [docker-compose.yml](/self-hosting/docker-compose.yml)
+- [compose.example.env](/self-hosting/compose.example.env)
+
+Put both in one directory and create your `.env`:
+
+```sh
+cp compose.example.env .env
+```
+
+## Configure
+
+Open `.env` and set at least these values.
+
+| Variable            | What to set                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `API_IMAGE`         | The API image you were given access to.                                                    |
+| `PANEL_IMAGE`       | The panel image you were given access to.                                                  |
+| `POSTGRES_PASSWORD` | A password with URL-safe characters only. `openssl rand -hex 24` works.                    |
+| `JWT_ACCESS_SECRET` | At least 32 characters. `openssl rand -base64 48` works.                                   |
+| `ADMIN_EMAIL`       | The address of the first administrator. See [First admin](/self-hosting/first-admin).      |
+| `ADMIN_PASSWORD`    | Its password, 8 to 128 characters.                                                         |
+| `CORS_ORIGINS`      | The URL people open the panel at, for example `https://abinest.example.com`.               |
+
+The Postgres password is placed inside the `DATABASE_URL` the stack builds for the API. A character such as `@` or `/` would break that URL, which is why the password must be URL-safe.
+
+## Start
+
+```sh
+docker compose up -d
+```
+
+Compose waits for Postgres to report healthy, then starts the API. The API applies database migrations and creates the first administrator before it accepts traffic. The panel is published on port `8080`, or on `PANEL_PORT` when you set it.
+
+Check that everything is running:
+
+```sh
+docker compose ps
+docker compose logs -f api
+```
+
+Then open `http://localhost:8080` and [sign in](/self-hosting/first-admin).
+
+## Optional services
+
+Redis, MinIO and Mailpit are behind Compose profiles, so they only start when you ask for them. Turning a profile on does not turn the feature on: set the matching variables in `.env` as well.
+
+| Profile | Starts                                   | Set in `.env`                                                                                   |
+| ------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `redis` | Redis                                    | `REDIS_URL=redis://redis:6379`, then `NOTIFICATION_ENABLED=true`                                |
+| `minio` | MinIO and a one-shot bucket creation job | `STORAGE_ENABLED=true`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
+| `mail`  | Mailpit, a catch-all SMTP server         | `MAIL_ENABLED=true`, `MAIL_HOST=mailpit`, `MAIL_PORT=1025`                                      |
+
+```sh
+docker compose --profile redis --profile minio --profile mail up -d
+```
+
+Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point `MAIL_HOST` at a real SMTP server for production.
+
+## Data
+
+Four named volumes hold state:
+
+| Volume          | Holds                                          |
+| --------------- | ---------------------------------------------- |
+| `postgres-data` | The database.                                  |
+| `api-data`      | Plugins installed from the registry.           |
+| `redis-data`    | Redis data, with the `redis` profile.          |
+| `minio-data`    | Uploaded files, with the `minio` profile.      |
+
+`docker compose down` keeps the volumes. `docker compose down -v` deletes them.
+
+## The file
+
+<<< @/public/self-hosting/docker-compose.yml{yaml}

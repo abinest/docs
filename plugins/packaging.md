@@ -1,0 +1,88 @@
+# Packaging
+
+Two commands turn your source into something an instance can run. `abinest build` bundles the code, and `abinest pack` builds and wraps the result into a release archive.
+
+## Build
+
+```sh
+abinest build
+```
+
+| Output              | When                       | Content                                                                    |
+| ------------------- | -------------------------- | -------------------------------------------------------------------------- |
+| `dist/index.js`     | always                     | The server entry (`src/index.ts`) with every dependency bundled into it.   |
+| `dist/index.js.map` | always                     | Source map. Nothing is minified.                                           |
+| `dist/ui.js`        | `ui: true` in the manifest | The panel entry (`src/ui.ts`), with Vue single-file components supported.  |
+| `dist/ui.css`       | panel entry has styles     | Panel styles. A stale file is removed when there are none.                 |
+
+### The server bundle
+
+The bundle has to run on an instance that has no `node_modules` for your plugin. So everything your code imports is bundled in, and only Node.js built-in modules stay external. Native addons (`.node` files) are not supported.
+
+### The panel bundle
+
+The panel provides its own copy of `vue` and `naive-ui`, and your panel entry uses those instead of bundling a second copy. Importing from `vue` and `naive-ui` works as usual. Importing other `vue/*` or `@vue/*` modules fails the build. Everything else is bundled into `dist/ui.js`.
+
+### Prisma
+
+`abinest build`, `watch` and `pack` do not run the Prisma CLI. If your source imports a generated Prisma client, run `prisma generate` before the build, for example at the start of your `build` and `dev` scripts:
+
+```json
+{
+  "scripts": {
+    "db:generate": "prisma generate --config prisma.config.ts",
+    "build": "pnpm run db:generate && abinest build"
+  }
+}
+```
+
+### SDK compatibility check
+
+`build`, `watch` and `pack` check your manifest's `engines.sdk` range against the `@abinest/plugin-sdk-server` version installed in the plugin. If it does not match, the command fails and writes nothing. If the SDK cannot be found, or its version is `0.0.0`, you get a warning and the build continues.
+
+### Watch
+
+`abinest watch` rebuilds `dist/` whenever a source file changes and runs until you stop it. It only rebuilds. The instance reloads the plugin when it runs with `PLUGINS_WATCH=true`.
+
+## Pack
+
+```sh
+abinest pack                  # out/hello-plugin-0.1.0.tgz
+abinest pack --out ../dist    # writes to another folder, created if missing
+```
+
+`pack` runs the same build first. If the build fails, no archive is written. It then validates the manifest and writes a release-ready archive named `<id>-<version>.tgz`, taken from `plugin.json`.
+
+### What is in the archive
+
+The files sit at the root of the archive, and which ones are included depends on the manifest:
+
+| Condition       | Files                                                              |
+| --------------- | ------------------------------------------------------------------ |
+| always          | `plugin.json`, `dist/index.js`, `dist/index.js.map`                |
+| `ui: true`      | `dist/ui.js`, and `dist/ui.css` if present                         |
+| `storage: true` | `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/**` |
+
+Source code, `node_modules`, `package.json`, hidden files and symlinks never go in. The same input produces the same bytes on every operating system: file times, permissions and order have no effect.
+
+### Checksum
+
+Next to the archive, `pack` writes `<id>-<version>.tgz.sha256` in `sha256sum` format and prints the digest:
+
+```sh
+sha256sum -c hello-plugin-0.1.0.tgz.sha256   # hello-plugin-0.1.0.tgz: OK
+```
+
+An instance verifies this checksum when it installs a release from the registry.
+
+::: warning `pnpm pack` is not `abinest pack`
+If your `package.json` defines a `pack` script that calls `abinest pack`, run it with `pnpm run pack`. Plain `pnpm pack` is pnpm's own command and builds an npm tarball.
+:::
+
+### Migrations
+
+`pack` only carries the migration files. The plugin applies them itself when it starts, see [definePlugin](/plugins/server/define-plugin#storage).
+
+## Next
+
+[Releasing](/plugins/releasing) shows how to build and publish this archive from CI.

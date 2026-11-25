@@ -1,0 +1,36 @@
+# Overview
+
+abinest is a self-hosted workspace for teams. Work happens inside **projects**: a person opens a project, invites others with a link, and the project's members talk in its rooms and get notified. Only members can see what is in a project.
+
+You run it on your own infrastructure, with your own database, file storage and mail server. Nothing leaves your servers unless you configure it to.
+
+## What you get
+
+- Projects with members. The person who creates a project is its first administrator. Others join through a time-limited link.
+- Rooms. Announcement rooms for posts with threaded replies, chat rooms for conversation, and private and group rooms between people.
+- Messages. Limited markdown, `@mentions`, quoted replies and file attachments.
+- Notifications. An in-app inbox, with optional email.
+- Live updates. New messages, read state and who is online arrive without reloading.
+- Search. One search box across people, messages, rooms and files.
+- Plugins. Extend the server and the panel without changing abinest itself.
+
+See [Concepts](/guide/concepts) for what each of these means in practice.
+
+## How it is put together
+
+abinest ships as two containers next to a PostgreSQL database.
+
+| Part      | What it does                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| Panel | The web app people use. A single-page app served by nginx, which also forwards API traffic to the API. |
+| API   | Holds all the data and rules, serves the panel, pushes live updates and hosts plugins.                 |
+| Postgres | The only required dependency. The API creates and migrates its own tables.                          |
+
+Redis, S3-compatible storage and an SMTP server are optional. Each unlocks a feature and is off until you turn it on. See [Requirements](/self-hosting/requirements).
+
+Plugins run inside the API process, each in its own worker thread, so a misbehaving plugin cannot take the API down. See [Architecture](/guide/architecture).
+
+## Where to go next
+
+- To run it, start with [Requirements](/self-hosting/requirements), then [Docker Compose](/self-hosting/docker-compose).
+- To understand it, read [Concepts](/guide/concepts).
