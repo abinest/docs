@@ -1,11 +1,25 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+
+const manifest = JSON.parse(readFileSync(new URL('../versions.json', import.meta.url), 'utf8')) as {
+  latest: string
+}
+
+// scripts/build-versions.sh sets these per release line; a plain `pnpm dev` or `pnpm build` is main, the latest.
+// DOCS_IS_LATEST stays explicit because a release branch's own versions.json still names itself as latest.
+const version = process.env.DOCS_VERSION ?? manifest.latest
+const branch = process.env.DOCS_BRANCH ?? 'main'
+const isLatest = (process.env.DOCS_IS_LATEST ?? 'true') === 'true'
+// Overridable so a custom domain only needs DOCS_BASE=/ at build time.
+const base = process.env.DOCS_BASE ?? '/'
+// Where versions.json and the latest build live; differs from base for /<version>/ builds.
+const siteRoot = process.env.DOCS_SITE_ROOT ?? base
 
 export default defineConfig({
   title: 'abinest',
   description: 'Self-hosted project workspace with chat, notifications and a plugin system.',
   lang: 'en-US',
-  // Overridable so a custom domain only needs DOCS_BASE=/ at build time.
-  base: process.env.DOCS_BASE ?? '/',
+  base,
   cleanUrls: true,
   lastUpdated: true,
   // README.md is the repo's own readme, not a docs page.
@@ -14,15 +28,23 @@ export default defineConfig({
   ignoreDeadLinks: [/^\/self-hosting\/[a-z-]+\.example\.env$/],
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/docs/favicon.svg' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${siteRoot}favicon.svg` }],
     ['meta', { name: 'theme-color', content: '#18a058' }],
+    // Only the latest line should rank in search results.
+    ...(isLatest ? [] : [['meta', { name: 'robots', content: 'noindex' }] as ['meta', Record<string, string>]]),
   ],
+  vite: {
+    define: {
+      __DOCS_VERSION__: JSON.stringify(version),
+      __DOCS_SITE_ROOT__: JSON.stringify(siteRoot),
+    },
+  },
   markdown: { theme: { light: 'github-light', dark: 'github-dark-dimmed' }, lineNumbers: false },
 
   themeConfig: {
     logo: '/logo.svg',
     outline: { level: [2, 3], label: 'On this page' },
-    editLink: { pattern: 'https://github.com/abinest/docs/edit/main/:path', text: 'Edit this page on GitHub' },
+    editLink: { pattern: `https://github.com/abinest/docs/edit/${branch}/:path`, text: 'Edit this page on GitHub' },
     lastUpdated: { text: 'Last updated' },
     docFooter: { prev: 'Previous', next: 'Next' },
     footer: { message: 'Released under the Apache-2.0 License.', copyright: 'abinest' },

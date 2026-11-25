@@ -87,6 +87,14 @@ Off by default. When `MAIL_ENABLED=true`, `MAIL_HOST` is required.
 | `PLUGIN_PING_MAX_MISSES`            | `3`                           | Unanswered pings before the worker is terminated.                                                 |
 | `PLUGIN_WORKER_MAX_OLD_GEN_MB`      | `256`                         | Heap limit per plugin worker, in megabytes.                                                       |
 
+## Update check
+
+| Variable               | Default | Description                                                                                                  |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `UPDATE_CHECK_ENABLED` | `true`  | Show admins a panel banner when a newer stable abinest release exists. Set `false` for air-gapped installs or forks. |
+
+With the check on, the API asks `api.github.com` for the latest release of `abinest/abinest`. It only does this when an admin opens the panel, at most once a day per API replica, and waits 15 minutes before retrying after a failure. The request carries no token and no instance or usage data. The API never checks when `NODE_ENV=development` or when it runs a snapshot or prerelease build.
+
 ## Container
 
 These are read by the container entrypoints, not by the API's validation.

@@ -1,5 +1,16 @@
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
+import { h } from 'vue'
+import VersionBanner from './VersionBanner.vue'
+import VersionSwitcher from './VersionSwitcher.vue'
 import './custom.css'
 
-export default { extends: DefaultTheme } satisfies Theme
+export default {
+  extends: DefaultTheme,
+  Layout: () =>
+    h(DefaultTheme.Layout, null, {
+      'layout-top': () => h(VersionBanner),
+      'nav-bar-content-after': () => h(VersionSwitcher),
+      'nav-screen-content-after': () => h(VersionSwitcher, { screen: true }),
+    }),
+} satisfies Theme

@@ -2,6 +2,12 @@
 
 Upgrading means running newer API and panel images. The API applies database migrations itself when it starts, so there is no separate migration step.
 
+## Knowing when a release is out
+
+Admins see a banner at the top of the panel when a newer stable release is available. It names the new and the running version and links to the release notes. Each admin can dismiss it, and it stays hidden for that version until a newer one comes out. The banner only informs: upgrading is still the steps below.
+
+The API checks GitHub at most once a day and only after an admin opens the panel. To turn the check off, for example on an air-gapped server, set `UPDATE_CHECK_ENABLED=false`. See [Environment variables](/reference/environment-variables#update-check).
+
 ## Before you upgrade
 
 1. Back up the database. Migrations run automatically and a rollback to an older image does not undo them.
