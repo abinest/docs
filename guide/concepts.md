@@ -97,7 +97,7 @@ Notifications are created when:
 - you are mentioned,
 - an administrator edits a project's directory.
 
-Notifications are an optional feature. When they are not enabled on the instance, the inbox is empty. Email delivery is a further option, and needs both mail and notifications enabled. See [Requirements](/self-hosting/requirements#features-and-what-they-need).
+In-app notifications are always on. Email delivery is an option an administrator turns on in [System settings](/self-hosting/system-settings#email-notifications), and it needs mail enabled.
 
 ## Live updates and presence
 

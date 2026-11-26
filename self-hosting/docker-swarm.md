@@ -36,8 +36,9 @@ Set these in `.env`.
 | `JWT_ACCESS_SECRET` | At least 32 characters.                                                                          |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator. See [First admin](/self-hosting/first-admin).               |
 | `CORS_ORIGINS`      | The public URL of the panel, comma-separated when there are several.                            |
+| `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
-Optional features use the same variables as everywhere else. See [Environment variables](/reference/environment-variables).
+Optional services use the same variables as everywhere else: see [Environment variables](/reference/environment-variables). Mail and other instance settings are set in the panel after the first start: see [System settings](/self-hosting/system-settings).
 
 ## Deploy
 

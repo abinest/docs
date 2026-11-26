@@ -12,13 +12,15 @@ The folder must be writable by the API process. The API creates it on start and 
 
 Administrators install plugins from a registry: a GitHub repository whose default branch holds an `index.json` listing every published release.
 
-| Variable                            | Default                   | Purpose                                                                           |
-| ----------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
-| `PLUGIN_REGISTRY_REPO`              | `abinest/plugin-registry` | Which repository to read, as `<owner>/<name>`.                                    |
-| `PLUGIN_REGISTRY_TOKEN`             | unset                     | A GitHub token with read access to the registry and every plugin repository.      |
-| `PLUGIN_REGISTRY_CACHE_TTL_SECONDS` | `300`                     | How long the index is cached. `0` turns the cache off.                            |
+Choose it in the panel under [Settings > Plugins](/self-hosting/system-settings#plugins). Changes apply without a restart.
 
-- Leave the token unset when the repositories are public. When they are private, the token is required. It is only ever sent to `api.github.com`.
+| Setting                 | Default                   | Purpose                                                                           |
+| ----------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| Repository              | `abinest/plugin-registry` | Which repository to read, as `<owner>/<name>`.                                    |
+| Access token            | not set                   | A GitHub token with read access to the registry and every plugin repository.      |
+| Cache lifetime          | `300`                     | How long the index is cached, in seconds. `0` turns the cache off.                |
+
+- Leave the token unset when the repositories are public. When they are private, the token is required, and saving it needs the [settings key](/self-hosting/system-settings#the-settings-key). It is only ever sent to `api.github.com`.
 - Without a token, GitHub limits anonymous requests to 60 per hour. A longer cache lifetime keeps you under that.
 - If GitHub is unreachable after the index was read once, the API keeps serving the last good index.
 
@@ -32,14 +34,14 @@ The page lists every plugin that is installed or published in the registry. Use 
 
 Each plugin shows its installed version, the latest registry version and one state:
 
-| State          | Meaning                                                           | Actions                               |
-| -------------- | ----------------------------------------------------------------- | ------------------------------------- |
-| Available      | In the registry with a release that fits your instance.           | Install                               |
-| Incompatible   | In the registry, but no release fits your instance.               | None                                  |
-| Running        | Installed, enabled and started.                                   | Disable, Update, Uninstall            |
-| Disabled       | Installed but switched off.                                       | Enable, Update, Uninstall             |
-| Failed to start | Installed and enabled, but the plugin did not start. Check the API log. | Disable, Update, Uninstall      |
-| Local          | Placed in `PLUGINS_DIR` by hand, not installed from the registry. | Enable or Disable only                |
+| State           | Meaning                                                                 | Actions                               |
+| --------------- | ----------------------------------------------------------------------- | ------------------------------------- |
+| Available       | In the registry with a release that fits your instance.                 | Install                               |
+| Incompatible    | In the registry, but no release fits your instance.                     | None                                  |
+| Running         | Installed, enabled and started.                                         | Disable, Update, Uninstall            |
+| Disabled        | Installed but switched off.                                             | Enable, Update, Uninstall             |
+| Failed to start | Installed and enabled, but the plugin did not start. Check the API log. | Disable, Update, Uninstall            |
+| Local           | Placed in `PLUGINS_DIR` by hand, not installed from the registry.       | Enable or Disable only                |
 
 **Update to x.y.z** appears only when the registry has a newer version than the installed one. The panel always installs and updates to the newest compatible release; to install a specific version, use the API.
 
@@ -53,15 +55,15 @@ The panel loads plugin screens once per page load. After you install or update a
 
 Signed in as an administrator, you can do the same through the API.
 
-| Action                    | Request                                                               |
-| ------------------------- | --------------------------------------------------------------------- |
-| List installed plugins and registry releases | `GET /api/v1/plugins`                              |
-| Install                   | `POST /api/v1/plugins` with `{ "pluginId": "hello-plugin" }`          |
-| Install a specific version | `POST /api/v1/plugins` with `{ "pluginId": "hello-plugin", "version": "0.1.0" }` |
-| Enable or disable         | `PATCH /api/v1/plugins/<id>` with `{ "enabled": true }`               |
-| Update to the latest release | `POST /api/v1/plugins/<id>/update` (no body)                       |
-| Uninstall, keeping data   | `DELETE /api/v1/plugins/<id>`                                         |
-| Uninstall and drop its database | `DELETE /api/v1/plugins/<id>?purgeData=true`                    |
+| Action                                       | Request                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| List installed plugins and registry releases | `GET /api/v1/plugins`                                                            |
+| Install                                      | `POST /api/v1/plugins` with `{ "pluginId": "hello-plugin" }`                     |
+| Install a specific version                   | `POST /api/v1/plugins` with `{ "pluginId": "hello-plugin", "version": "0.1.0" }` |
+| Enable or disable                            | `PATCH /api/v1/plugins/<id>` with `{ "enabled": true }`                          |
+| Update to the latest release                 | `POST /api/v1/plugins/<id>/update` (no body)                                     |
+| Uninstall, keeping data                      | `DELETE /api/v1/plugins/<id>`                                                    |
+| Uninstall and drop its database              | `DELETE /api/v1/plugins/<id>?purgeData=true`                                     |
 
 Without a version, the newest release compatible with your instance is installed. The API verifies the archive's SHA-256 checksum and its contents before it writes anything, and a plugin that is already installed is refused. A successful install is enabled and started immediately, without a restart.
 
@@ -97,12 +99,12 @@ A plugin that does not match is not started, and a warning names the plugin, the
 
 Every running plugin has its own worker thread. A plugin that crashes, runs out of memory or hangs takes down only its own worker, not the API.
 
-| Limit                          | Default | What happens when it is exceeded                            |
-| ------------------------------ | ------- | ----------------------------------------------------------- |
-| `PLUGIN_WORKER_MAX_OLD_GEN_MB` | `256`   | The worker exits. The API stays up.                         |
-| `PLUGIN_INVOKE_TIMEOUT_MS`     | `10000` | The request fails with `504` and code `PLUGIN_TIMEOUT`.    |
-| `PLUGIN_PING_INTERVAL_MS` and `PLUGIN_PING_MAX_MISSES` | `5000` and `3` | A worker that stops answering pings is terminated. |
-| `PLUGIN_START_TIMEOUT_MS`      | `30000` | The plugin does not start.                                  |
+| Limit                                                  | Default        | What happens when it is exceeded                            |
+| ------------------------------------------------------ | -------------- | ----------------------------------------------------------- |
+| `PLUGIN_WORKER_MAX_OLD_GEN_MB`                         | `256`          | The worker exits. The API stays up.                         |
+| `PLUGIN_INVOKE_TIMEOUT_MS`                             | `10000`        | The request fails with `504` and code `PLUGIN_TIMEOUT`.     |
+| `PLUGIN_PING_INTERVAL_MS` and `PLUGIN_PING_MAX_MISSES` | `5000` and `3` | A worker that stops answering pings is terminated.          |
+| `PLUGIN_START_TIMEOUT_MS`                              | `30000`        | The plugin does not start.                                  |
 
 Waiting on a slow database call does not count as a hang, because the worker still answers pings.
 

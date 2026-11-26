@@ -26,6 +26,7 @@ Open `.env` and set at least these values.
 | `ADMIN_EMAIL`       | The address of the first administrator. See [First admin](/self-hosting/first-admin).      |
 | `ADMIN_PASSWORD`    | Its password, 8 to 128 characters.                                                         |
 | `CORS_ORIGINS`      | The URL people open the panel at, for example `https://abinest.example.com`.               |
+| `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
 The Postgres password is placed inside the `DATABASE_URL` the stack builds for the API. A character such as `@` or `/` would break that URL, which is why the password must be URL-safe.
 
@@ -48,19 +49,19 @@ Then open `http://localhost:8080` and [sign in](/self-hosting/first-admin).
 
 ## Optional services
 
-Redis, MinIO and Mailpit are behind Compose profiles, so they only start when you ask for them. Turning a profile on does not turn the feature on: set the matching variables in `.env` as well.
+Redis, MinIO and Mailpit are behind Compose profiles, so they only start when you ask for them. Starting a service does not make abinest use it: configure it as well.
 
-| Profile | Starts                                   | Set in `.env`                                                                                   |
+| Profile | Starts                                   | Then configure                                                                                  |
 | ------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `redis` | Redis                                    | `REDIS_URL=redis://redis:6379`, then `NOTIFICATION_ENABLED=true`                                |
-| `minio` | MinIO and a one-shot bucket creation job | `STORAGE_ENABLED=true`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
-| `mail`  | Mailpit, a catch-all SMTP server         | `MAIL_ENABLED=true`, `MAIL_HOST=mailpit`, `MAIL_PORT=1025`                                      |
+| `redis` | Redis                                    | In `.env`: `REDIS_URL=redis://redis:6379`                                                       |
+| `minio` | MinIO and a one-shot bucket creation job | In `.env`: `STORAGE_ENABLED=true`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
+| `mail`  | Mailpit, a catch-all SMTP server         | In the panel, [Settings > Email](/self-hosting/system-settings#email): host `mailpit`, port `1025` |
 
 ```sh
 docker compose --profile redis --profile minio --profile mail up -d
 ```
 
-Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point `MAIL_HOST` at a real SMTP server for production.
+Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point the mail settings at a real SMTP server for production.
 
 ## Data
 

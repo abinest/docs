@@ -75,6 +75,7 @@ export default defineConfig({
             { text: 'Docker Compose', link: '/self-hosting/docker-compose' },
             { text: 'Docker Swarm', link: '/self-hosting/docker-swarm' },
             { text: 'First admin', link: '/self-hosting/first-admin' },
+            { text: 'System settings', link: '/self-hosting/system-settings' },
             { text: 'Upgrading', link: '/self-hosting/upgrading' },
           ],
         },

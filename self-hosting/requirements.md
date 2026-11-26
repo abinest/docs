@@ -9,7 +9,7 @@ abinest runs as two containers, an API and a panel, next to a PostgreSQL databas
 | PostgreSQL | Yes      | Version 16. The API applies its own migrations on start.                     |
 | `api`      | Yes      | The NestJS API and plugin host. Listens on port `3000` inside the container. |
 | `panel`    | Yes      | The web app, served by nginx on port `8080`.                                 |
-| Redis      | No       | Notifications and the multi-replica realtime adapter.                        |
+| Redis      | No       | A queue with retries for notification delivery, and the multi-replica realtime adapter. |
 | S3 storage | No       | File attachments. MinIO, RustFS or AWS S3.                                   |
 | SMTP       | No       | Mail, and the email notification channel.                                    |
 
@@ -17,17 +17,29 @@ The browser only talks to the panel. nginx in the panel container proxies `/api`
 
 ## Features and what they need
 
-Storage, mail and notifications are off by default. Each one is a flag, and the API refuses to start when a flag is on and a variable it depends on is missing.
+In-app notifications are always on and need nothing besides PostgreSQL. Storage and the realtime adapter are switched on with a flag, and the API refuses to start when a flag is on and a variable it depends on is missing. Mail is switched on in the panel.
 
-| Feature                  | Flag                                         | Also needs                                                  |
-| ------------------------ | -------------------------------------------- | ----------------------------------------------------------- |
-| File attachments         | `STORAGE_ENABLED=true`                       | An S3-compatible endpoint, bucket and credentials           |
-| Mail                     | `MAIL_ENABLED=true`                          | `MAIL_HOST`                                                 |
-| Notifications            | `NOTIFICATION_ENABLED=true`                  | `REDIS_URL`                                                 |
-| Email notifications      | `NOTIFICATION_EMAIL_ENABLED=true`            | `NOTIFICATION_ENABLED=true` and `MAIL_ENABLED=true`         |
-| Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                | `REDIS_URL`                                                 |
+| Feature                  | Switched on by                                                   | Also needs                                         |
+| ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------- |
+| File attachments         | `STORAGE_ENABLED=true`                                           | An S3-compatible endpoint, bucket and credentials  |
+| Mail                     | [Settings > Email](/self-hosting/system-settings#email)          | An SMTP server                                     |
+| Email notifications      | [Settings > Notifications](/self-hosting/system-settings#email-notifications) | Mail enabled |
+| Notification queue       | `REDIS_URL`                                                      | Redis                                              |
+| Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                                    | `REDIS_URL`                                        |
 
-See [Environment variables](/reference/environment-variables) for every setting.
+See [Environment variables](/reference/environment-variables) and [System settings](/self-hosting/system-settings) for every setting.
+
+## Notification delivery
+
+Every notification appears in the recipient's inbox. With [email notifications](/self-hosting/system-settings#email-notifications) on, it is also emailed. `REDIS_URL` decides who does the delivering:
+
+|                                  | With `REDIS_URL`                            | Without                                        |
+| -------------------------------- | ------------------------------------------- | ---------------------------------------------- |
+| A delivery fails                 | Tried three times in total, with a growing delay. | Tried once.                              |
+| The API restarts before sending  | The job waits in Redis, as long as Redis keeps its data. | The email is not sent. The notification stays in the inbox. |
+| A notification goes to many people | Each API process sends one delivery at a time. | Emails are sent at the same time, without a limit. |
+
+Use Redis in production if you rely on notification email. Without it, mentioning everyone in a large room can open more SMTP connections at once than your mail server accepts.
 
 ## Host
 
