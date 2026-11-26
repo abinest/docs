@@ -2,7 +2,7 @@ name: Deploy docs
 
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main, next, 'release/**']
   pull_request:
   workflow_dispatch:
 
@@ -31,10 +31,10 @@ jobs:
       # VitePress fails the build on dead internal links, which doubles as the link check.
       - run: pnpm build
 
-  # The site is one Pages artifact built from main's versions.json, so a push to a release
-  # line hands off to a main run instead of deploying its own partial site.
+  # The site is one Pages artifact built from main's versions.json, so a push to next or a
+  # release line hands off to a main run instead of deploying its own partial site.
   redeploy:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/heads/release/'))
     runs-on: ubuntu-latest
     permissions:
       actions: write

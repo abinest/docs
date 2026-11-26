@@ -2,6 +2,7 @@
 # Builds every supported docs line into one static site:
 #   <root>            main, the latest version
 #   <root><version>/  older release lines, from release/<version>
+#   <root>next/       the unreleased line, from next, when versions.json sets "next": true
 # versions.json on main is the single source of truth for which lines exist.
 #
 # Usage: DOCS_SITE_ROOT=/docs/ scripts/build-versions.sh [out-dir]
@@ -58,6 +59,12 @@ for v in $versions; do
   git worktree add --detach "$worktrees/$v" "$ref" >/dev/null
   build "$worktrees/$v" "$v" "$site_root$v/" "$branch" false "$out/$v"
 done
+
+if [[ "$(node -p "require('./versions.json').next === true")" == "true" ]]; then
+  ref="$(resolve_ref next)"
+  git worktree add --detach "$worktrees/next" "$ref" >/dev/null
+  build "$worktrees/next" next "${site_root}next/" next false "$out/next"
+fi
 
 cp versions.json "$out/versions.json"
 echo "Site written to $out"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { currentVersion, loadManifest, siteRoot } from './versions'
+import { NEXT_VERSION, currentVersion, loadManifest, siteRoot } from './versions'
 
 const latest = ref<string>()
 
@@ -11,7 +11,13 @@ onMounted(async () => {
 
 <template>
   <div v-if="latest && currentVersion !== latest" class="version-banner" role="note">
-    You are reading docs for abinest {{ currentVersion }}, which is not the latest release.
+    <template v-if="currentVersion === NEXT_VERSION">
+      You are reading docs for the next, unreleased version of abinest. Some of it may not apply to
+      {{ latest }}.
+    </template>
+    <template v-else>
+      You are reading docs for abinest {{ currentVersion }}, which is not the latest release.
+    </template>
     <a :href="siteRoot">Go to {{ latest }} docs</a>
   </div>
 </template>

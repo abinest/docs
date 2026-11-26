@@ -1,7 +1,11 @@
 export interface VersionsManifest {
   latest: string
   versions: string[]
+  // Publishes the `next` branch, the unreleased line, at <root>next/.
+  next?: boolean
 }
+
+export const NEXT_VERSION = 'next'
 
 export const currentVersion = __DOCS_VERSION__
 export const siteRoot = __DOCS_SITE_ROOT__
