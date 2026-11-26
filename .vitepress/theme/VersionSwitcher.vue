@@ -17,11 +17,7 @@ const options = computed(() => {
   if (manifest.value?.next || currentVersion === NEXT_VERSION) all.unshift(NEXT_VERSION)
   // An unsupported line dropped from the manifest still has to show what the reader is on.
   if (!all.includes(currentVersion)) all.push(currentVersion)
-  return all.map((v) => ({
-    value: v,
-    label:
-      v === manifest.value?.latest ? `${v} (latest)` : v === NEXT_VERSION ? `${v} (unreleased)` : v,
-  }))
+  return all.map((v) => ({ value: v, label: v }))
 })
 
 // Each version is a separate build, so switching is a full page load; keep the reader on
