@@ -131,6 +131,25 @@ A scoped route needs `auth: "session"`. The host answers before `handle` runs wh
 
 `req.room` and `req.embed` then hold what the host resolved, so use them instead of the raw ids from the request.
 
+### Former group members
+
+A person who left a [group chat](/guide/concepts#leaving-a-group), or was removed, keeps its earlier messages as read-only history. Scoped routes treat them as follows.
+
+| Request                                                              | Response               |
+| -------------------------------------------------------------------- | ---------------------- |
+| A `room` route for that group                                        | `404` `ROOM_NOT_FOUND` |
+| A `GET` `embed` route for a card in their history                     | `handle` runs          |
+| Any other method on an `embed` route for a card in their history     | `409` `ROOM_LEFT`      |
+| Any `embed` route for a card that is not in their history            | `404` `ROOM_NOT_FOUND` |
+
+A card is in their history when a message they can still read shows it. For these requests `req.room` and `req.embed` look the same as for a participant, and the request does not say that the caller has left.
+
+::: warning
+A `GET` handler on an `embed` route must not change anything. The host relies on this for former members and for archived rooms.
+
+The host does not filter what your handler returns. A former member sees your plugin's current data, so a response can reveal activity after they left, including names of people added later.
+:::
+
 ## Rejecting a request
 
 Throw a `PluginHttpError` to refuse a request with a status and a code of your own:
