@@ -50,3 +50,5 @@ Everyone who has the embed's room open receives the new `data` and the panel pas
 ## Embed routes
 
 Give a route `scope: "embed"` to have the host resolve the embed and check that the caller can see its room. See [Scoped routes](/plugins/server/routes#scoped-routes).
+
+Someone who has left a group can still call your `GET` embed routes for cards in their history, but no other method. Keep reads and writes on separate methods. See [Former group members](/plugins/server/routes#former-group-members). They do not receive published `data`.

@@ -36,6 +36,8 @@ const poll = await api.get("/polls", { embedId: props.embedId });
 
 Every copy of the same card in the open room gets each new `data`, and a new `data` updates the component in place instead of mounting it again.
 
+Your renderer can also be shown to someone who has left the group. Your `GET` routes work for them, other methods fail with `409` `ROOM_LEFT`, and no live `data` arrives. The renderer is not told that the viewer has left, so handle that error where you handle a failed action. See [Former group members](/plugins/server/routes#former-group-members).
+
 ## When a card cannot be drawn
 
 The panel shows an inert chip with the kind in brackets, for example `[poll]`, when your plugin is disabled or has no panel entry, when no renderer matches, or when your component throws. The error is logged and other cards are not affected. Previews such as quotes and thread rows show the same label.

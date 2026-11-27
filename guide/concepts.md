@@ -66,9 +66,32 @@ Two more kinds exist **outside projects**, between people:
 | Kind      | Used for                                                                                       |
 | --------- | ---------------------------------------------------------------------------------------------- |
 | `PRIVATE` | A conversation between exactly two people. Opening it again returns the same room.             |
-| `GROUP`   | A named conversation between a creator and at least two other people. The creator owns it and can add or remove participants. |
+| `GROUP`   | A conversation between three or more people. See [Group chats](#group-chats).                    |
 
-In private and group rooms, a person can hide a room from their list. Anyone can mute a room they can see.
+Private and group rooms are listed together under **Direct**, with the most recently active first. Anyone can mute a room they can see.
+
+### Group chats
+
+Anyone can start a group from the add button of **Direct**: choose **New group** and pick at least two other people. There is no upper limit.
+
+- **Name.** The name is optional. A group without one is shown with the names of the other participants. Any participant can rename it or clear the name.
+- **Participants are equal.** A group has no owner. Any participant can add people, remove people, or leave.
+- **History.** A person who is added can read the earlier messages.
+- **Events.** Creating the group, adding, removing, leaving and renaming appear in the conversation as short event lines. They count as unread messages, but they do not create notifications.
+
+#### Leaving a group
+
+Whether a person leaves or is removed, the group stays in their list as read-only history up to that moment.
+
+- They can still read earlier messages, open their attachments and find them in search.
+- They get no later messages, unread counts or mention notifications, and they do not see people added later or a later name. Posting, editing and managing the group are no longer possible.
+- Cards from plugins in that history still load, but their actions are refused. A card shows the plugin's **current** data, which can include things that happened after the person left, such as later votes and the names of the people who cast them.
+- An earlier message that is edited later shows its new text.
+- They can **archive** the group. Archived groups appear, and can be restored, while **Show archived** is on. A group cannot be removed from the list, and only a group you have left can be archived.
+
+Adding the person again restores full access, including the messages posted while they were away.
+
+A group is never deleted by leaving. Its messages and files are kept even when no participant remains, and because only a participant can add people, such a group stays read-only.
 
 ## Messages
 
@@ -85,7 +108,7 @@ Messages are written in a limited subset of markdown, and the same renderer show
 
 ### Attachments
 
-A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream.
+A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream. A person who has left a group can still open the attachments of the messages in their history.
 
 ## Notifications
 
