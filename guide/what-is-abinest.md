@@ -26,7 +26,7 @@ abinest ships as two containers next to a PostgreSQL database.
 | API   | Holds all the data and rules, serves the panel, pushes live updates and hosts plugins.                 |
 | Postgres | The only required dependency. The API creates and migrates its own tables.                          |
 
-Redis, S3-compatible storage and an SMTP server are optional. Storage and mail unlock features and are off until you turn them on. Redis adds retries to notification delivery and lets realtime updates span replicas. See [Requirements](/self-hosting/requirements).
+Redis, S3-compatible storage and an SMTP server are optional. Uploaded files are kept on the API's disk unless you choose a bucket. Mail is off until you turn it on. Redis adds retries to notification delivery and lets realtime updates span replicas. See [Requirements](/self-hosting/requirements).
 
 Plugins run inside the API process, each in its own worker thread, so a misbehaving plugin cannot take the API down. See [Architecture](/guide/architecture).
 

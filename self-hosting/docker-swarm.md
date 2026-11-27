@@ -38,7 +38,7 @@ Set these in `.env`.
 | `CORS_ORIGINS`      | The public URL of the panel, comma-separated when there are several.                            |
 | `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
-Optional services use the same variables as everywhere else: see [Environment variables](/reference/environment-variables). Mail and other instance settings are set in the panel after the first start: see [System settings](/self-hosting/system-settings).
+Uploaded files go to the local filesystem unless you set `STORAGE_DRIVER=s3` and the [S3 variables](/reference/environment-variables#storage). Optional services use the same variables as everywhere else: see [Environment variables](/reference/environment-variables). Mail and other instance settings are set in the panel after the first start: see [System settings](/self-hosting/system-settings).
 
 ## Deploy
 
@@ -64,7 +64,9 @@ The panel proxies `/api` and `/socket.io` to the API over the overlay network, s
 ## What the stack does
 
 - One replica of each service. The API installs and launches plugins on its own disk, so it must not be scaled. See [Requirements](/self-hosting/requirements#one-api-replica).
-- Plugins survive redeploys. The `api-data` volume is mounted at `/app/data`, where installed plugins live.
+- Plugins and uploaded files survive redeploys. The `api-data` volume is mounted at `/app/data`, where installed plugins and, with the `fs` storage driver, uploaded files live.
+- The `api-data` volume is local to one node. If Swarm moves the API to another node, it starts with an empty volume there, and files saved with `fs` are not found. On a Swarm with more than one node, pin the `api` service to a node with a [placement constraint](https://docs.docker.com/engine/swarm/services/#placement-constraints), or use `STORAGE_DRIVER=s3` or a shared volume.
+- Backups are yours to run. With `fs`, back up the `api-data` volume together with the database, and watch its free disk space.
 - Migrations run on start. The API image applies pending database migrations before it starts. The stack sets `skip_migration` to `false`. If you ever scale the API, set it to `true` and run migrations separately.
 - Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back.
 - Resource limits. The API gets 1 CPU and 512 MB, the panel 0.5 CPU and 128 MB.

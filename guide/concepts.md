@@ -85,7 +85,7 @@ Messages are written in a limited subset of markdown, and the same renderer show
 
 ### Attachments
 
-Attachments need storage to be enabled. A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream.
+A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream.
 
 ## Notifications
 
