@@ -1,6 +1,6 @@
 # Requirements
 
-abinest runs as two containers, an API and a panel, next to a PostgreSQL database. Everything else is optional and switched on per feature.
+abinest runs as two containers, an API and a panel, next to a PostgreSQL database. Uploaded files are kept on the API's disk unless you choose a bucket. Everything else is optional and switched on per feature.
 
 ## What you run
 
@@ -10,18 +10,18 @@ abinest runs as two containers, an API and a panel, next to a PostgreSQL databas
 | `api`      | Yes      | The NestJS API and plugin host. Listens on port `3000` inside the container. |
 | `panel`    | Yes      | The web app, served by nginx on port `8080`.                                 |
 | Redis      | No       | A queue with retries for notification delivery, and the multi-replica realtime adapter. |
-| S3 storage | No       | File attachments. MinIO, RustFS or AWS S3.                                   |
+| S3 storage | No       | A bucket for uploaded files, instead of the local filesystem. MinIO, RustFS or AWS S3. |
 | SMTP       | No       | Mail, and the email notification channel.                                    |
 
 The browser only talks to the panel. nginx in the panel container proxies `/api` and `/socket.io` to the API, so the API does not need its own public address.
 
 ## Features and what they need
 
-In-app notifications are always on and need nothing besides PostgreSQL. Storage and the realtime adapter are switched on with a flag, and the API refuses to start when a flag is on and a variable it depends on is missing. Mail is switched on in the panel.
+In-app notifications are always on and need nothing besides PostgreSQL. File storage is always on too, on the local filesystem by default. The S3 driver and the realtime adapter are chosen in the environment, and the API refuses to start when a variable they depend on is missing. Mail is switched on in the panel.
 
 | Feature                  | Switched on by                                                   | Also needs                                         |
 | ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------- |
-| File attachments         | `STORAGE_ENABLED=true`                                           | An S3-compatible endpoint, bucket and credentials  |
+| Files in a bucket        | `STORAGE_DRIVER=s3`                                              | An S3-compatible endpoint, bucket and credentials  |
 | Mail                     | [Settings > Email](/self-hosting/system-settings#email)          | An SMTP server                                     |
 | Email notifications      | [Settings > Notifications](/self-hosting/system-settings#email-notifications) | Mail enabled |
 | Notification queue       | `REDIS_URL`                                                      | Redis                                              |
@@ -49,4 +49,4 @@ Use Redis in production if you rely on notification email. Without it, mentionin
 
 ## One API replica
 
-Run a single `api` replica. Plugins installed from the registry are written to the container's own disk and launched by that process, so a second replica would not see them. Scaling the API needs a shared plugin store, which abinest does not provide yet.
+Run a single `api` replica. Plugins installed from the registry are written to the container's own disk and launched by that process, so a second replica would not see them. Scaling the API needs a shared plugin store, which abinest does not provide yet. Uploaded files have the same limit with the `fs` driver: more than one replica needs [`STORAGE_DRIVER=s3`](/reference/environment-variables#storage) or a volume that every replica shares.

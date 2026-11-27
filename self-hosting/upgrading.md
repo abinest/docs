@@ -19,18 +19,33 @@ That means:
 - **The update check is on**, even if you had turned it off. On an air-gapped server or a fork, turn it off again.
 - **Sessions** go back to a lifetime of 7 days and an idle timeout of 12 hours, if you had changed them.
 - **Notifications are on**, even if you had `NOTIFICATION_ENABLED=false`. Notifications from before the upgrade are not created after the fact.
+- **File storage is always on and uses the local filesystem**, even if you used a bucket. To keep the bucket, set `STORAGE_DRIVER=s3`. See [File storage](#file-storage).
 
 To upgrade:
 
 1. Write down the current values of the [removed variables](#removed-variables) that you have set.
-2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and carry over your own changes. The old file does not pass `SETTINGS_ENCRYPTION_KEY` to the API.
+2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and carry over your own changes. The old file does not pass `SETTINGS_ENCRYPTION_KEY` or `STORAGE_DRIVER` to the API.
 3. Add `SETTINGS_ENCRYPTION_KEY` to `.env` if you use an SMTP password or a registry token. See [The settings key](/self-hosting/system-settings#the-settings-key).
-4. Upgrade as described below. The database migration creates the settings table.
-5. Sign in as an administrator, open **Settings** and enter your values. Send a test email if you use mail.
+4. If you used a bucket (`STORAGE_ENABLED=true`), add `STORAGE_DRIVER=s3` to `.env` before you upgrade.
+5. Upgrade as described below. The database migration creates the settings table.
+6. Sign in as an administrator, open **Settings** and enter your values. Send a test email if you use mail.
 
 Keep the old variables in `.env` until you are sure you will not [roll back](#rolling-back): an older image still needs them, together with the old Compose or stack file.
 
 If `REDIS_URL` is set, notification delivery now goes through the Redis queue, also when you only set it for the realtime adapter.
+
+### File storage
+
+0.2 replaces the `STORAGE_ENABLED` switch with a choice of [storage driver](/reference/environment-variables#storage). Uploads, attachments and avatars now work on every instance.
+
+| Your setup before the upgrade | What to do |
+| ----------------------------- | ---------- |
+| A bucket, with `STORAGE_ENABLED=true` | Set `STORAGE_DRIVER=s3` and keep the other S3 variables. Files already in the bucket keep working. |
+| Storage off | Nothing. Files are saved in the `api-data` volume. [Back it up](#before-you-upgrade) from now on. On a Swarm with several nodes, also read [what the stack does](/self-hosting/docker-swarm#what-the-stack-does). |
+
+If you used a bucket and leave out `STORAGE_DRIVER=s3`, the API still starts. It saves new files to the local filesystem, files in the bucket are reported as not found, and the log has a warning that names the unused S3 variables. Files uploaded in that state stay on the filesystem when you switch to `s3`, so [copy them to the bucket](/reference/environment-variables#changing-the-driver).
+
+abinest does not need a public bucket. If you allowed anonymous reads for `STORAGE_PUBLIC_URL`, remove that bucket policy.
 
 ### Removed variables
 
@@ -39,6 +54,8 @@ If `REDIS_URL` is set, notification delivery now goes through the Redis queue, a
 | `SESSION_TTL_DAYS`                  | Settings > General                                      |
 | `SESSION_IDLE_HOURS`                | Settings > General                                      |
 | `STORAGE_PRESIGN_EXPIRES_SECONDS`   | Nowhere. abinest does not use presigned URLs.           |
+| `STORAGE_ENABLED`                   | Nowhere. Storage is always on; `STORAGE_DRIVER` chooses the backend. |
+| `STORAGE_PUBLIC_URL`                | Nowhere. abinest does not create public file links.     |
 | `MAIL_APP_NAME`                     | Settings > General, as the application name             |
 | `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SECURE`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Settings > Email |
 | `NOTIFICATION_EMAIL_ENABLED`        | Settings > Notifications                                |
@@ -50,7 +67,7 @@ If `REDIS_URL` is set, notification delivery now goes through the Redis queue, a
 
 ## Before you upgrade
 
-1. Back up the database. Migrations run automatically and a rollback to an older image does not undo them.
+1. Back up the database. Migrations run automatically and a rollback to an older image does not undo them. Back up uploaded files at the same time: the `api-data` volume with the `fs` driver, or the bucket with `s3`.
 2. Read the release notes for every version between yours and the target.
 3. Check your plugins. Each plugin declares which API and SDK versions it supports. After the upgrade, a plugin whose range no longer matches is not started. Look for a newer release of it first.
 
@@ -90,5 +107,7 @@ To skip migrations, set `skip_migration=true`. Only do this when you run them so
 ## Rolling back
 
 Pointing the image references back at the old version restores the application. It does not restore the database. If the newer version applied migrations, restore the backup from before the upgrade as well.
+
+0.1 reads files only from a bucket, with `STORAGE_ENABLED=true`. Files that 0.2 saved to the local filesystem are not available after a rollback to 0.1.
 
 A skipped plugin needs no action when you roll back: it starts again once its range matches.

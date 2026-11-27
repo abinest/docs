@@ -89,7 +89,7 @@ With the check on, the API asks `api.github.com` for the latest release of `abin
 
 ## About
 
-A read-only view of the running instance: the version, the update status, `NODE_ENV`, whether storage and the realtime Redis adapter are enabled, and how notifications are delivered. To change any of the last four, change the environment and restart the API.
+A read-only view of the running instance: the version, the update status, `NODE_ENV`, the storage driver (local filesystem or S3-compatible bucket), whether the realtime Redis adapter is enabled, and how notifications are delivered. To change any of the last four, change the environment and restart the API.
 
 ## One API replica
 

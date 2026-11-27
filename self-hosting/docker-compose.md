@@ -54,7 +54,7 @@ Redis, MinIO and Mailpit are behind Compose profiles, so they only start when yo
 | Profile | Starts                                   | Then configure                                                                                  |
 | ------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `redis` | Redis                                    | In `.env`: `REDIS_URL=redis://redis:6379`                                                       |
-| `minio` | MinIO and a one-shot bucket creation job | In `.env`: `STORAGE_ENABLED=true`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
+| `minio` | MinIO and a one-shot bucket creation job | In `.env`: `STORAGE_DRIVER=s3`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
 | `mail`  | Mailpit, a catch-all SMTP server         | In the panel, [Settings > Email](/self-hosting/system-settings#email): host `mailpit`, port `1025` |
 
 ```sh
@@ -70,11 +70,13 @@ Four named volumes hold state:
 | Volume          | Holds                                          |
 | --------------- | ---------------------------------------------- |
 | `postgres-data` | The database.                                  |
-| `api-data`      | Plugins installed from the registry.           |
+| `api-data`      | Plugins installed from the registry, and uploaded files with the `fs` storage driver. |
 | `redis-data`    | Redis data, with the `redis` profile.          |
-| `minio-data`    | Uploaded files, with the `minio` profile.      |
+| `minio-data`    | MinIO data: uploaded files with the `s3` driver. |
 
 `docker compose down` keeps the volumes. `docker compose down -v` deletes them.
+
+Uploaded files are not in the database. Back up `postgres-data` (for example with `pg_dump`) together with the volume that holds the files: `api-data` with the `fs` driver, or `minio-data` or your own bucket with `s3`. With `fs`, also watch the free disk space: uploads fail when the disk is full.
 
 ## The file
 

@@ -32,18 +32,33 @@ Mail, session lifetimes, the plugin registry and the update check are not enviro
 
 ## Storage
 
-Off by default. When `STORAGE_ENABLED=true`, the endpoint, key pair and bucket are required.
+Storage holds uploaded files, message attachments and avatars. It is always on. `STORAGE_DRIVER` chooses where the bytes go: `fs`, the default, is the local filesystem, and `s3` is an S3-compatible bucket such as MinIO, RustFS or AWS S3. The API never guesses the driver from the other variables.
 
-| Variable                          | Default     | Description                                                                         |
-| --------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| `STORAGE_ENABLED`                 | `false`     | Turns on file storage.                                                              |
-| `STORAGE_ENDPOINT`                | unset       | S3 endpoint URL, for example `http://minio:9000`. Required when enabled.            |
-| `STORAGE_REGION`                  | `us-east-1` | Region name.                                                                        |
-| `STORAGE_ACCESS_KEY_ID`           | unset       | Required when enabled.                                                              |
-| `STORAGE_SECRET_ACCESS_KEY`       | unset       | Required when enabled.                                                              |
-| `STORAGE_BUCKET`                  | unset       | Required when enabled.                                                              |
-| `STORAGE_FORCE_PATH_STYLE`        | `true`      | MinIO and RustFS need path-style addressing. Set `false` only for AWS S3.           |
-| `STORAGE_PUBLIC_URL`              | unset       | Public or CDN base URL for direct object links. Leave unset if the bucket is private. |
+| Variable         | Default                                 | Description                                                                 |
+| ---------------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| `STORAGE_DRIVER` | `fs`                                    | `fs` or `s3`. Any other value stops the API at start.                        |
+| `STORAGE_DIR`    | `/app/data/storage` in the image        | Used by `fs`. Directory that holds the files. The API creates it, and stops at start if it cannot write to it. A relative path is resolved against the working directory. |
+
+In the images the API runs as user id `1001`, so a host directory mounted for `STORAGE_DIR` must be writable by that user. The Compose and Swarm files keep `/app/data` in the `api-data` volume: a `STORAGE_DIR` outside it needs its own volume, or the files are lost when the container is replaced.
+
+These variables are used by `s3`:
+
+| Variable                    | Default     | Description                                                               |
+| --------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `STORAGE_ENDPOINT`          | unset       | **Required.** S3 endpoint URL, for example `http://minio:9000`.           |
+| `STORAGE_BUCKET`            | unset       | **Required.** The bucket must already exist.                              |
+| `STORAGE_ACCESS_KEY_ID`     | unset       | **Required.**                                                             |
+| `STORAGE_SECRET_ACCESS_KEY` | unset       | **Required.**                                                             |
+| `STORAGE_REGION`            | `us-east-1` | Region name.                                                              |
+| `STORAGE_FORCE_PATH_STYLE`  | `true`      | MinIO and RustFS need path-style addressing. Set `false` only for AWS S3. |
+
+Keep the bucket private. Files are always sent through the API, which checks who may read them, so abinest never needs public access to the bucket.
+
+With `fs`, the API ignores the S3 variables. If an endpoint, bucket, access key id or secret is set anyway, it logs a warning at start that names them.
+
+### Changing the driver
+
+Changing `STORAGE_DRIVER` does not copy, move or delete files. Files saved with the previous driver are reported as not found until you copy them. Both drivers use the same names, so a file's path under `STORAGE_DIR` is its key in the bucket. Keep those paths when you copy, and leave out the `.tmp` directory, which holds unfinished uploads.
 
 ## Redis and notifications
 
