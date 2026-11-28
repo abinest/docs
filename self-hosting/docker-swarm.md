@@ -18,6 +18,7 @@ The Swarm stack deploys the API and the panel as services. It does not include P
 
 - [stack.yml](/self-hosting/stack.yml)
 - [swarm.example.env](/self-hosting/swarm.example.env)
+- [livekit.yaml](/self-hosting/swarm/livekit.yaml), next to `stack.yml`
 
 ```sh
 cp swarm.example.env .env
@@ -43,10 +44,15 @@ Uploaded files go to the local filesystem unless you set `STORAGE_DRIVER=s3` and
 ## Deploy
 
 ```sh
-docker compose --env-file .env -f stack.yml config | docker stack deploy -c - abinest
+set -a; . ./.env; set +a
+docker stack deploy -c stack.yml abinest
 ```
 
-The `config` step fills in the variables before Swarm reads the file, because `docker stack deploy` does not read `.env` files itself. It also stops early if `DATABASE_URL` or `JWT_ACCESS_SECRET` is missing.
+`docker stack deploy` does not read `.env` files itself, so the first line loads the file into your shell. Because the shell reads it, put quotes around any value that contains spaces or shell characters such as `&`, `;` or `|`. The deploy stops early if `DATABASE_URL` or `JWT_ACCESS_SECRET` is missing.
+
+::: warning The earlier command no longer works
+Older instructions piped `docker compose config` into `docker stack deploy -c -`. With recent Docker versions that fails with `cpus: must be a string`.
+:::
 
 Watch the rollout:
 
@@ -55,7 +61,7 @@ docker stack services abinest
 docker service logs -f abinest_api
 ```
 
-The panel is published on port `8080` and the API on port `3000`.
+The panel is published on port `8080` and the API on port `3000`. LiveKit, when it runs, publishes TCP `7881` and UDP `7882` on its node.
 
 ::: tip Do you need to publish the API?
 The panel proxies `/api` and `/socket.io` to the API over the overlay network, so browsers never need to reach port `3000`. Remove the `ports` block from the `api` service, or firewall the port, if you do not want the API exposed directly.
@@ -63,12 +69,13 @@ The panel proxies `/api` and `/socket.io` to the API over the overlay network, s
 
 ## What the stack does
 
+- A `livekit` service for [voice calls](/self-hosting/features/calls). It is always part of the stack, because `docker stack` does not support Compose profiles. **If you do not use calls**, delete the `livekit` service and the `configs` block from `stack.yml`. If you leave them in without keys, LiveKit exits at start, Swarm retries a few times and then leaves it down. The API and the panel are not affected.
 - One replica of each service. The API installs and launches plugins on its own disk, so it must not be scaled. See [Requirements](/self-hosting/requirements#one-api-replica).
 - Plugins and uploaded files survive redeploys. The `api-data` volume is mounted at `/app/data`, where installed plugins and, with the `fs` storage driver, uploaded files live.
 - The `api-data` volume is local to one node. If Swarm moves the API to another node, it starts with an empty volume there, and files saved with `fs` are not found. On a Swarm with more than one node, pin the `api` service to a node with a [placement constraint](https://docs.docker.com/engine/swarm/services/#placement-constraints), or use `STORAGE_DRIVER=s3` or a shared volume.
 - Backups are yours to run. With `fs`, back up the `api-data` volume together with the database, and watch its free disk space.
 - Migrations run on start. The API image applies pending database migrations before it starts. The stack sets `skip_migration` to `false`. If you ever scale the API, set it to `true` and run migrations separately.
-- Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back.
+- Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back. `livekit` is the exception: its old task stops first, to free the ports it publishes on the node. Calls in progress are interrupted while it restarts.
 - Resource limits. The API gets 1 CPU and 512 MB, the panel 0.5 CPU and 128 MB.
 
 ## The file

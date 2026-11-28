@@ -71,6 +71,25 @@ Notifications are always on. Redis only changes [how they are delivered](/self-h
 | `NOTIFICATION_SMS_ENABLED` | `false`         | Adds an SMS delivery to every notification. SMS is not implemented yet: the delivery is only logged and recorded as sent, and no message goes out. |
 | `REALTIME_REDIS_ENABLED`   | `false`         | Socket.IO Redis adapter, needed before running more than one API replica. Requires `REDIS_URL`. |
 
+## Voice calls
+
+[Voice calls](/self-hosting/features/calls) are off unless all four variables are set. Setting only some of them stops the API at start, and the error names the missing ones.
+
+| Variable             | Default | Description                                                                                                  |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `LIVEKIT_URL`        | unset   | Address the API uses to reach LiveKit, for example `http://livekit:7880`. Must start with `http`, `https`, `ws` or `wss`. |
+| `LIVEKIT_PUBLIC_URL` | unset   | Address browsers use, normally the panel's address plus `/livekit`, for example `wss://chat.example.com/livekit`. Same schemes. |
+| `LIVEKIT_API_KEY`    | unset   | API key shared with the LiveKit server.                                                                      |
+| `LIVEKIT_API_SECRET` | unset   | API secret shared with the LiveKit server. Use at least 32 characters.                                       |
+
+The Compose and Swarm files also read these. The API does not.
+
+| Variable                  | Default                          | Description                                                          |
+| ------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `LIVEKIT_IMAGE`           | `livekit/livekit-server:v1.13.11` | LiveKit server image.                                              |
+| `LIVEKIT_NODE_CONSTRAINT` | `node.role == manager`           | Swarm only. Placement constraint of the `livekit` service.          |
+| `LIVEKIT_CONFIG_NAME`     | `livekit-config-v1`              | Swarm only. Change it after editing `livekit.yaml`.                 |
+
 ## Plugins
 
 | Variable                            | Default                       | Description                                                                                       |
@@ -94,3 +113,5 @@ These are read by the container entrypoints, not by the API's validation.
 | `API_BASE_URL`                     | panel | `/api/v1`               | API base URL the browser uses. Keep the default to stay on the same origin.          |
 | `API_PROXY_TARGET`                 | panel | `http://api:3000`       | Where nginx forwards `/api` and `/socket.io`.                                        |
 | `APP_ENV`                          | panel | `production`            | Environment name exposed to the browser.                                             |
+
+The panel's nginx also forwards `/livekit/` to `livekit:7880`. That target is fixed: the LiveKit service must be reachable as `livekit` on the panel's network. Without it, only `/livekit/` fails.

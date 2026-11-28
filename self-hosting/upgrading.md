@@ -47,6 +47,14 @@ If you used a bucket and leave out `STORAGE_DRIVER=s3`, the API still starts. It
 
 abinest does not need a public bucket. If you allowed anonymous reads for `STORAGE_PUBLIC_URL`, remove that bucket policy.
 
+### Voice calls
+
+0.2 adds [voice calls](/self-hosting/features/calls). They stay **off** until you set the four `LIVEKIT_*` variables, so nothing changes if you skip them. The database migration creates the call tables and adds one column to messages; existing data is not changed.
+
+- **Docker Compose:** the new `docker-compose.yml` adds a `livekit` service that starts only with `--profile calls`. To use calls, also download [livekit.yaml](/self-hosting/compose/livekit.yaml).
+- **Docker Swarm:** the new `stack.yml` **always** contains a `livekit` service and reads [livekit.yaml](/self-hosting/swarm/livekit.yaml) from the same directory. Either download it and [set up calls](/self-hosting/features/calls#docker-swarm), or delete the `livekit` service and the `configs` block before you deploy. The deploy command has [changed](#docker-swarm) too.
+- **Your own nginx or panel proxy:** the panel image proxies `/livekit/` itself. A proxy in front of it must forward WebSocket upgrades on that path.
+
 ### Removed variables
 
 | Removed variable                    | Now set in                                              |
@@ -88,10 +96,11 @@ docker compose logs -f api
 
 ## Docker Swarm
 
-Set the new `API_IMAGE` and `PANEL_IMAGE` in `.env`, then deploy again with the same command as the first time:
+Set the new `API_IMAGE` and `PANEL_IMAGE` in `.env`, then [deploy](/self-hosting/docker-swarm#deploy) again:
 
 ```sh
-docker compose --env-file .env -f stack.yml config | docker stack deploy -c - abinest
+set -a; . ./.env; set +a
+docker stack deploy -c stack.yml abinest
 ```
 
 Swarm starts the new task before it stops the old one, and rolls back by itself if the update fails.
