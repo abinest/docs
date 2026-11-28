@@ -81,7 +81,10 @@ export default defineConfig({
         },
         {
           text: 'Features',
-          items: [{ text: 'Plugins', link: '/self-hosting/features/plugins' }],
+          items: [
+            { text: 'Voice calls', link: '/self-hosting/features/calls' },
+            { text: 'Plugins', link: '/self-hosting/features/plugins' },
+          ],
         },
       ],
       '/plugins/': [

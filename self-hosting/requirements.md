@@ -12,8 +12,9 @@ abinest runs as two containers, an API and a panel, next to a PostgreSQL databas
 | Redis      | No       | A queue with retries for notification delivery, and the multi-replica realtime adapter. |
 | S3 storage | No       | A bucket for uploaded files, instead of the local filesystem. MinIO, RustFS or AWS S3. |
 | SMTP       | No       | Mail, and the email notification channel.                                    |
+| LiveKit    | No       | The media server for voice calls. Needs HTTPS and open media ports.          |
 
-The browser only talks to the panel. nginx in the panel container proxies `/api` and `/socket.io` to the API, so the API does not need its own public address.
+The browser only talks to the panel, with one exception. nginx in the panel container proxies `/api` and `/socket.io` to the API, so the API does not need its own public address. With [voice calls](/self-hosting/features/calls), nginx also proxies `/livekit/`, but call audio goes straight from the browser to LiveKit on TCP `7881` or UDP `7882`.
 
 ## Features and what they need
 
@@ -26,6 +27,7 @@ In-app notifications are always on and need nothing besides PostgreSQL. File sto
 | Email notifications      | [Settings > Notifications](/self-hosting/system-settings#email-notifications) | Mail enabled |
 | Notification queue       | `REDIS_URL`                                                      | Redis                                              |
 | Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                                    | `REDIS_URL`                                        |
+| [Voice calls](/self-hosting/features/calls) | All four `LIVEKIT_*` variables                    | A LiveKit server, HTTPS, TCP `7881` and UDP `7882` |
 
 See [Environment variables](/reference/environment-variables) and [System settings](/self-hosting/system-settings) for every setting.
 
@@ -45,7 +47,8 @@ Use Redis in production if you rely on notification email. Without it, mentionin
 
 - Docker Engine with Compose v2 for a [single host](/self-hosting/docker-compose), or a Docker Swarm for the [Swarm stack](/self-hosting/docker-swarm).
 - Enough memory for the limits the Swarm stack ships with: 512 MB for the API and 128 MB for the panel. Treat them as a starting point, since every installed plugin runs in its own worker thread inside the API process.
-- A way to terminate TLS in front of the panel, such as a reverse proxy or your platform's ingress.
+- A way to terminate TLS in front of the panel, such as a reverse proxy or your platform's ingress. Voice calls require it: browsers allow the microphone only over HTTPS or on `localhost`.
+- For voice calls, TCP `7881` and UDP `7882` open to your users.
 
 ## One API replica
 

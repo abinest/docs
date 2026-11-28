@@ -6,8 +6,9 @@ The Compose setup runs PostgreSQL, the API and the panel on one machine. It is t
 
 - [docker-compose.yml](/self-hosting/docker-compose.yml)
 - [compose.example.env](/self-hosting/compose.example.env)
+- [livekit.yaml](/self-hosting/compose/livekit.yaml), only for [voice calls](/self-hosting/features/calls)
 
-Put both in one directory and create your `.env`:
+Put them in one directory and create your `.env`:
 
 ```sh
 cp compose.example.env .env
@@ -49,19 +50,22 @@ Then open `http://localhost:8080` and [sign in](/self-hosting/first-admin).
 
 ## Optional services
 
-Redis, MinIO and Mailpit are behind Compose profiles, so they only start when you ask for them. Starting a service does not make abinest use it: configure it as well.
+Redis, MinIO, Mailpit and LiveKit are behind Compose profiles, so they only start when you ask for them. Starting a service does not make abinest use it: configure it as well.
 
 | Profile | Starts                                   | Then configure                                                                                  |
 | ------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `redis` | Redis                                    | In `.env`: `REDIS_URL=redis://redis:6379`                                                       |
 | `minio` | MinIO and a one-shot bucket creation job | In `.env`: `STORAGE_DRIVER=s3`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
 | `mail`  | Mailpit, a catch-all SMTP server         | In the panel, [Settings > Email](/self-hosting/system-settings#email): host `mailpit`, port `1025` |
+| `calls` | LiveKit, the media server for voice calls | In `.env`: the four [`LIVEKIT_*` variables](/self-hosting/features/calls#variables). Also needs `livekit.yaml` and open ports TCP `7881` and UDP `7882`. |
 
 ```sh
 docker compose --profile redis --profile minio --profile mail up -d
 ```
 
 Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point the mail settings at a real SMTP server for production.
+
+The `calls` profile is the only one that publishes ports besides the panel and Mailpit: LiveKit's media ports must be reachable by your users, because call audio does not pass through the panel. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
 
 ## Data
 

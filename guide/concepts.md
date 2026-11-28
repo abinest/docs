@@ -110,6 +110,19 @@ Messages are written in a limited subset of markdown, and the same renderer show
 
 A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream. A person who has left a group can still open the attachments of the messages in their history.
 
+## Voice calls
+
+When an administrator has [turned them on](/self-hosting/features/calls), two people can talk from their **private room** with the call button in its header. Calls are 1:1 and audio only.
+
+- **Ringing.** Every open tab and device of the person called rings. The caller sees "Calling…" until the call is answered or declined, or for 30 seconds. That is the same whether the other person is offline, invisible, busy or set to do not disturb, so a call reveals nothing about their availability. A declined call is shown as declined.
+- **Answering.** The incoming call appears in a corner of the screen without blocking the page. The first tab or device that answers takes the call, and the others stop ringing. With do not disturb, it appears without sound. Muting a room does not affect calls.
+- **During a call.** The call stays visible while you move around the panel, with buttons to mute your microphone and hang up. Audio belongs to the one tab that answered or started the call.
+- **A second call.** If someone calls while you are talking, you can decline it or end the current call and answer. If the call rings on another of your devices, that device offers the same.
+- **Leaving the page.** Reloading or closing the tab that holds a call ends the call. Most browsers ask you to confirm first; some mobile browsers do not.
+- **History.** Each call leaves an entry in the room with its outcome and, if it was answered, its length. A call nobody answered, or that the caller cancelled, also sends a notification to the person called. A call makes a hidden private room visible again.
+
+Browsers may block the ringtone until you have clicked somewhere in the panel; the call still appears.
+
 ## Notifications
 
 Each user has an in-app inbox, shown as a bell in the panel. It separates unread from read and updates live. A separate control collects mentions and links to the message.
@@ -118,7 +131,8 @@ Notifications are created when:
 
 - someone joins a project you administer,
 - you are mentioned,
-- an administrator edits a project's directory.
+- an administrator edits a project's directory,
+- you miss a [voice call](#voice-calls).
 
 In-app notifications are always on. Email delivery is an option an administrator turns on in [System settings](/self-hosting/system-settings#email-notifications), and it needs mail enabled.
 

@@ -9,6 +9,7 @@ You run it on your own infrastructure, with your own database, file storage and 
 - Projects with members. The person who creates a project is its first administrator. Others join through a time-limited link.
 - Rooms. Announcement rooms for posts with threaded replies, chat rooms for conversation, and private and group rooms between people.
 - Messages. Limited markdown, `@mentions`, quoted replies and file attachments.
+- Voice calls. 1:1 audio calls from a private room, with your own media server. Off by default.
 - Notifications. An in-app inbox, with optional email.
 - Live updates. New messages, read state and who is online arrive without reloading.
 - Search. One search box across people, messages, rooms and files.
@@ -26,7 +27,7 @@ abinest ships as two containers next to a PostgreSQL database.
 | API   | Holds all the data and rules, serves the panel, pushes live updates and hosts plugins.                 |
 | Postgres | The only required dependency. The API creates and migrates its own tables.                          |
 
-Redis, S3-compatible storage and an SMTP server are optional. Uploaded files are kept on the API's disk unless you choose a bucket. Mail is off until you turn it on. Redis adds retries to notification delivery and lets realtime updates span replicas. See [Requirements](/self-hosting/requirements).
+Redis, S3-compatible storage, an SMTP server and a LiveKit server for voice calls are optional. Uploaded files are kept on the API's disk unless you choose a bucket. Mail is off until you turn it on. Redis adds retries to notification delivery and lets realtime updates span replicas. See [Requirements](/self-hosting/requirements).
 
 Plugins run inside the API process, each in its own worker thread, so a misbehaving plugin cannot take the API down. See [Architecture](/guide/architecture).
 
