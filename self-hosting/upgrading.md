@@ -1,6 +1,6 @@
 # Upgrading
 
-Upgrading means running newer API and panel images. The API applies database migrations itself when it starts, so there is no separate migration step.
+Upgrading means running a newer abinest image. The API applies database migrations itself when it starts, so there is no separate migration step.
 
 ## Knowing when a release is out
 
@@ -10,7 +10,7 @@ The API checks GitHub at most once a day and only after an admin opens the panel
 
 ## Upgrading to 0.2
 
-0.2 moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page. **This is a breaking change.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
+0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page. **Both are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
 
 That means:
 
@@ -24,15 +24,36 @@ That means:
 To upgrade:
 
 1. Write down the current values of the [removed variables](#removed-variables) that you have set.
-2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and carry over your own changes. The old file does not pass `SETTINGS_ENCRYPTION_KEY` or `STORAGE_DRIVER` to the API.
+2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and the matching new env example, and carry over your own changes. Follow [One image and one port](#one-image-and-one-port) for the image, port and proxy changes. The old file does not pass `SETTINGS_ENCRYPTION_KEY` or `STORAGE_DRIVER` to the API.
 3. Add `SETTINGS_ENCRYPTION_KEY` to `.env` if you use an SMTP password or a registry token. See [The settings key](/self-hosting/system-settings#the-settings-key).
 4. If you used a bucket (`STORAGE_ENABLED=true`), add `STORAGE_DRIVER=s3` to `.env` before you upgrade.
-5. Upgrade as described below. The database migration creates the settings table.
+5. Upgrade as described below, and remove the old `panel` service when you do. The database migration creates the settings table.
 6. Sign in as an administrator, open **Settings** and enter your values. Send a test email if you use mail.
 
 Keep the old variables in `.env` until you are sure you will not [roll back](#rolling-back): an older image still needs them, together with the old Compose or stack file.
 
 If `REDIS_URL` is set, notification delivery now goes through the Redis queue, also when you only set it for the realtime adapter.
+
+### One image and one port
+
+In 0.1 abinest ran as two services: the API, and a panel served by nginx. In 0.2 the API serves the panel itself. **This is a breaking change.**
+
+| 0.1 | 0.2 |
+| --- | --- |
+| Two images, `api` and `panel` | One image, `abinest` |
+| `API_IMAGE` and `PANEL_IMAGE` | `ABINEST_IMAGE` |
+| Services `api` and `panel` | One service, `api` |
+| People open port `8080` | People open port `3000` |
+
+`PANEL_PORT`, `PANEL_API_BASE_URL`, `PANEL_API_PROXY_TARGET`, `API_BASE_URL`, `API_PROXY_TARGET` and `APP_ENV` are no longer used. The panel can no longer be hosted apart from the API: it always calls the address that served it.
+
+Besides the steps above:
+
+1. Set `ABINEST_IMAGE` and remove the variables listed above.
+2. Point your reverse proxy or domain at port `3000` of the `api` service. It must forward WebSocket upgrades. Without a reverse proxy, people open port `3000`. Change `CORS_ORIGINS` if it names the old address.
+3. Remove the old `panel` service when you redeploy: `docker compose up -d --remove-orphans`, with the `--env-file` and `-f` options you normally use, or `docker stack deploy --prune -c stack.yml abinest`.
+
+Updating or restarting abinest can now interrupt [voice calls](/self-hosting/features/calls) in progress. A panel tab left open across a later upgrade loads the new version when it can no longer load a part of the old one. Tabs opened before this upgrade need a manual reload.
 
 ### File storage
 
@@ -49,11 +70,11 @@ abinest does not need a public bucket. If you allowed anonymous reads for `STORA
 
 ### Voice calls
 
-0.2 adds [voice calls](/self-hosting/features/calls). They stay **off** until you set the four `LIVEKIT_*` variables, so nothing changes if you skip them. The database migration creates the call tables and adds one column to messages; existing data is not changed.
+0.2 adds [voice calls](/self-hosting/features/calls). They stay **off** until you set the three `LIVEKIT_*` variables, so nothing changes if you skip them. The database migration creates the call tables and adds one column to messages; existing data is not changed.
 
 - **Docker Compose:** the new `docker-compose.yml` adds a `livekit` service that starts only with `--profile calls`. To use calls, also download [livekit.yaml](/self-hosting/compose/livekit.yaml).
 - **Docker Swarm:** the new `stack.yml` **always** contains a `livekit` service and reads [livekit.yaml](/self-hosting/swarm/livekit.yaml) from the same directory. Either download it and [set up calls](/self-hosting/features/calls#docker-swarm), or delete the `livekit` service and the `configs` block before you deploy. The deploy command has [changed](#docker-swarm) too.
-- **Your own nginx or panel proxy:** the panel image proxies `/livekit/` itself. A proxy in front of it must forward WebSocket upgrades on that path.
+- **Your own reverse proxy:** it must forward WebSocket upgrades on `/livekit/` too. abinest forwards that path to LiveKit itself.
 
 ### Removed variables
 
@@ -81,14 +102,14 @@ abinest does not need a public bucket. If you allowed anonymous reads for `STORA
 
 ## Docker Compose
 
-Set the new image references in `.env`, then pull and recreate:
+Set the new `ABINEST_IMAGE` in `.env`, then pull and recreate:
 
 ```sh
 docker compose pull
 docker compose up -d
 ```
 
-Compose recreates `api` and `panel` and leaves the database and volumes alone. Follow the API log until it reports that it started:
+Compose recreates `api` and leaves the database and volumes alone. When you upgrade from 0.1, add `--remove-orphans` to `docker compose up -d` to remove the old `panel` service. Follow the API log until it reports that it started:
 
 ```sh
 docker compose logs -f api
@@ -96,7 +117,7 @@ docker compose logs -f api
 
 ## Docker Swarm
 
-Set the new `API_IMAGE` and `PANEL_IMAGE` in `.env`, then [deploy](/self-hosting/docker-swarm#deploy) again:
+Set the new `ABINEST_IMAGE` in `.env`, then [deploy](/self-hosting/docker-swarm#deploy) again. When you upgrade from 0.1, add `--prune` to `docker stack deploy` to remove the old `panel` service:
 
 ```sh
 set -a; . ./.env; set +a
@@ -116,6 +137,8 @@ To skip migrations, set `skip_migration=true`. Only do this when you run them so
 ## Rolling back
 
 Pointing the image references back at the old version restores the application. It does not restore the database. If the newer version applied migrations, restore the backup from before the upgrade as well.
+
+To return to 0.1, also restore the old Compose or stack file, both 0.1 images and their variables, and point your proxy back at the panel's port.
 
 0.1 reads files only from a bucket, with `STORAGE_ENABLED=true`. Files that 0.2 saved to the local filesystem are not available after a rollback to 0.1.
 

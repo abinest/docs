@@ -1,6 +1,6 @@
 # Docker Swarm
 
-The Swarm stack deploys the API and the panel as services. It does not include PostgreSQL, Redis or MinIO: you run those yourself, on a network the stack can join.
+The Swarm stack deploys abinest as the `api` service, which serves both the API and the panel. It does not include PostgreSQL, Redis or MinIO: you run those yourself, on a network the stack can join.
 
 ## Before you start
 
@@ -12,7 +12,7 @@ The Swarm stack deploys the API and the panel as services. It does not include P
   ```
 
 - A PostgreSQL 16 database reachable on that network, with a database and a user for abinest.
-- The API and panel images, available to every node that may run them.
+- The abinest image, available to every node that may run it.
 
 ## Download the files
 
@@ -30,13 +30,12 @@ Set these in `.env`.
 
 | Variable            | What to set                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------ |
-| `API_IMAGE`         | The API image.                                                                                   |
-| `PANEL_IMAGE`       | The panel image.                                                                                 |
+| `ABINEST_IMAGE`     | The abinest image.                                                                               |
 | `EXTERNAL_NETWORK`  | Name of the overlay network above. The default is `dokploy-network`.                             |
 | `DATABASE_URL`      | Connection string using the database's hostname on that network.                                 |
 | `JWT_ACCESS_SECRET` | At least 32 characters.                                                                          |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator. See [First admin](/self-hosting/first-admin).               |
-| `CORS_ORIGINS`      | The public URL of the panel, comma-separated when there are several.                            |
+| `CORS_ORIGINS`      | The public URL people open abinest at, comma-separated when there are several.                            |
 | `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
 Uploaded files go to the local filesystem unless you set `STORAGE_DRIVER=s3` and the [S3 variables](/reference/environment-variables#storage). Optional services use the same variables as everywhere else: see [Environment variables](/reference/environment-variables). Mail and other instance settings are set in the panel after the first start: see [System settings](/self-hosting/system-settings).
@@ -61,22 +60,22 @@ docker stack services abinest
 docker service logs -f abinest_api
 ```
 
-The panel is published on port `8080` and the API on port `3000`. LiveKit, when it runs, publishes TCP `7881` and UDP `7882` on its node.
+abinest is published on port `3000`. LiveKit, when it runs, publishes TCP `7881` and UDP `7882` on its node.
 
-::: tip Do you need to publish the API?
-The panel proxies `/api` and `/socket.io` to the API over the overlay network, so browsers never need to reach port `3000`. Remove the `ports` block from the `api` service, or firewall the port, if you do not want the API exposed directly.
+::: tip Behind a reverse proxy
+Point your proxy or domain at port `3000` of the `api` service and have it forward WebSocket upgrades. If the proxy reaches the service over the overlay network, remove the `ports` block from the service, or firewall the port, so that it is not also exposed directly.
 :::
 
 ## What the stack does
 
-- A `livekit` service for [voice calls](/self-hosting/features/calls). It is always part of the stack, because `docker stack` does not support Compose profiles. **If you do not use calls**, delete the `livekit` service and the `configs` block from `stack.yml`. If you leave them in without keys, LiveKit exits at start, Swarm retries a few times and then leaves it down. The API and the panel are not affected.
+- A `livekit` service for [voice calls](/self-hosting/features/calls). It is always part of the stack, because `docker stack` does not support Compose profiles. **If you do not use calls**, delete the `livekit` service and the `configs` block from `stack.yml`. If you leave them in without keys, LiveKit exits at start, Swarm retries a few times and then leaves it down. The `api` service is not affected.
 - One replica of each service. The API installs and launches plugins on its own disk, so it must not be scaled. See [Requirements](/self-hosting/requirements#one-api-replica).
 - Plugins and uploaded files survive redeploys. The `api-data` volume is mounted at `/app/data`, where installed plugins and, with the `fs` storage driver, uploaded files live.
 - The `api-data` volume is local to one node. If Swarm moves the API to another node, it starts with an empty volume there, and files saved with `fs` are not found. On a Swarm with more than one node, pin the `api` service to a node with a [placement constraint](https://docs.docker.com/engine/swarm/services/#placement-constraints), or use `STORAGE_DRIVER=s3` or a shared volume.
 - Backups are yours to run. With `fs`, back up the `api-data` volume together with the database, and watch its free disk space.
-- Migrations run on start. The API image applies pending database migrations before it starts. The stack sets `skip_migration` to `false`. If you ever scale the API, set it to `true` and run migrations separately.
-- Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back. `livekit` is the exception: its old task stops first, to free the ports it publishes on the node. Calls in progress are interrupted while it restarts.
-- Resource limits. The API gets 1 CPU and 512 MB, the panel 0.5 CPU and 128 MB.
+- Migrations run on start. The image applies pending database migrations before it starts. The stack sets `skip_migration` to `false`. If you ever scale the API, set it to `true` and run migrations separately.
+- Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back. `livekit` is the exception: its old task stops first, to free the ports it publishes on the node. Calls in progress are interrupted while it restarts. Updating or restarting `api` can interrupt calls too, because call setup goes through it.
+- Resource limits. The `api` service gets 1 CPU and 512 MB.
 
 ## The file
 

@@ -11,7 +11,7 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-a-password
 ```
 
-Then sign in on the panel with that email and password.
+Then open abinest in your browser, on port `3000` with the shipped files or at your own domain, and sign in with that email and password.
 
 | Rule                                     | Detail                                                                             |
 | ---------------------------------------- | ---------------------------------------------------------------------------------- |

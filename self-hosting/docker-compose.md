@@ -1,6 +1,6 @@
 # Docker Compose
 
-The Compose setup runs PostgreSQL, the API and the panel on one machine. It is the quickest way to get a working instance.
+The Compose setup runs PostgreSQL and abinest on one machine. One service, `api`, serves both the API and the panel. It is the quickest way to get a working instance.
 
 ## Download the files
 
@@ -20,13 +20,12 @@ Open `.env` and set at least these values.
 
 | Variable            | What to set                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| `API_IMAGE`         | The API image you were given access to.                                                    |
-| `PANEL_IMAGE`       | The panel image you were given access to.                                                  |
+| `ABINEST_IMAGE`     | The abinest image you were given access to.                                                |
 | `POSTGRES_PASSWORD` | A password with URL-safe characters only. `openssl rand -hex 24` works.                    |
 | `JWT_ACCESS_SECRET` | At least 32 characters. `openssl rand -base64 48` works.                                   |
 | `ADMIN_EMAIL`       | The address of the first administrator. See [First admin](/self-hosting/first-admin).      |
 | `ADMIN_PASSWORD`    | Its password, 8 to 128 characters.                                                         |
-| `CORS_ORIGINS`      | The URL people open the panel at, for example `https://abinest.example.com`.               |
+| `CORS_ORIGINS`      | The URL people open abinest at, for example `https://abinest.example.com`.               |
 | `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
 The Postgres password is placed inside the `DATABASE_URL` the stack builds for the API. A character such as `@` or `/` would break that URL, which is why the password must be URL-safe.
@@ -37,7 +36,7 @@ The Postgres password is placed inside the `DATABASE_URL` the stack builds for t
 docker compose up -d
 ```
 
-Compose waits for Postgres to report healthy, then starts the API. The API applies database migrations and creates the first administrator before it accepts traffic. The panel is published on port `8080`, or on `PANEL_PORT` when you set it.
+Compose waits for Postgres to report healthy, then starts the API. The API applies database migrations and creates the first administrator before it accepts traffic. abinest is published on port `3000`. A reverse proxy in front of it must forward WebSocket upgrades.
 
 Check that everything is running:
 
@@ -46,7 +45,7 @@ docker compose ps
 docker compose logs -f api
 ```
 
-Then open `http://localhost:8080` and [sign in](/self-hosting/first-admin).
+Then open `http://localhost:3000` and [sign in](/self-hosting/first-admin).
 
 ## Optional services
 
@@ -57,7 +56,7 @@ Redis, MinIO, Mailpit and LiveKit are behind Compose profiles, so they only star
 | `redis` | Redis                                    | In `.env`: `REDIS_URL=redis://redis:6379`                                                       |
 | `minio` | MinIO and a one-shot bucket creation job | In `.env`: `STORAGE_DRIVER=s3`, `STORAGE_ENDPOINT=http://minio:9000`, `STORAGE_BUCKET`, access key pair |
 | `mail`  | Mailpit, a catch-all SMTP server         | In the panel, [Settings > Email](/self-hosting/system-settings#email): host `mailpit`, port `1025` |
-| `calls` | LiveKit, the media server for voice calls | In `.env`: the four [`LIVEKIT_*` variables](/self-hosting/features/calls#variables). Also needs `livekit.yaml` and open ports TCP `7881` and UDP `7882`. |
+| `calls` | LiveKit, the media server for voice calls | In `.env`: the three [`LIVEKIT_*` variables](/self-hosting/features/calls#variables). Also needs `livekit.yaml` and open ports TCP `7881` and UDP `7882`. |
 
 ```sh
 docker compose --profile redis --profile minio --profile mail up -d
@@ -65,7 +64,7 @@ docker compose --profile redis --profile minio --profile mail up -d
 
 Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point the mail settings at a real SMTP server for production.
 
-The `calls` profile is the only one that publishes ports besides the panel and Mailpit: LiveKit's media ports must be reachable by your users, because call audio does not pass through the panel. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
+The `calls` profile is the only one that publishes ports besides abinest and Mailpit: LiveKit's media ports must be reachable by your users, because call audio goes straight to LiveKit. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
 
 ## Data
 

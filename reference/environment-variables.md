@@ -10,8 +10,8 @@ Mail, session lifetimes, the plugin registry and the update check are not enviro
 
 | Variable    | Default                                | Description                                                                 |
 | ----------- | -------------------------------------- | --------------------------------------------------------------------------- |
-| `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The images set `production`.         |
-| `PORT`      | `3000`                                 | Port the API listens on.                                                    |
+| `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The image sets `production`.         |
+| `PORT`      | `3000`                                 | Port the API and the panel are served on. The Compose and Swarm files fix it to `3000`. |
 | `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.             |
 
 ## Database
@@ -39,7 +39,7 @@ Storage holds uploaded files, message attachments and avatars. It is always on. 
 | `STORAGE_DRIVER` | `fs`                                    | `fs` or `s3`. Any other value stops the API at start.                        |
 | `STORAGE_DIR`    | `/app/data/storage` in the image        | Used by `fs`. Directory that holds the files. The API creates it, and stops at start if it cannot write to it. A relative path is resolved against the working directory. |
 
-In the images the API runs as user id `1001`, so a host directory mounted for `STORAGE_DIR` must be writable by that user. The Compose and Swarm files keep `/app/data` in the `api-data` volume: a `STORAGE_DIR` outside it needs its own volume, or the files are lost when the container is replaced.
+In the image the API runs as user id `1001`, so a host directory mounted for `STORAGE_DIR` must be writable by that user. The Compose and Swarm files keep `/app/data` in the `api-data` volume: a `STORAGE_DIR` outside it needs its own volume, or the files are lost when the container is replaced.
 
 These variables are used by `s3`:
 
@@ -73,14 +73,15 @@ Notifications are always on. Redis only changes [how they are delivered](/self-h
 
 ## Voice calls
 
-[Voice calls](/self-hosting/features/calls) are off unless all four variables are set. Setting only some of them stops the API at start, and the error names the missing ones.
+[Voice calls](/self-hosting/features/calls) are off unless all three variables are set. Setting only some of them stops the API at start, and the error names the missing ones.
 
 | Variable             | Default | Description                                                                                                  |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `LIVEKIT_URL`        | unset   | Address the API uses to reach LiveKit, for example `http://livekit:7880`. Must start with `http`, `https`, `ws` or `wss`. |
-| `LIVEKIT_PUBLIC_URL` | unset   | Address browsers use, normally the panel's address plus `/livekit`, for example `wss://chat.example.com/livekit`. Same schemes. |
+| `LIVEKIT_URL`        | unset   | Address the API uses to reach LiveKit, for example `http://livekit:7880`. The API also forwards the browser's call setup there. Must start with `http`, `https`, `ws` or `wss`. |
 | `LIVEKIT_API_KEY`    | unset   | API key shared with the LiveKit server.                                                                      |
 | `LIVEKIT_API_SECRET` | unset   | API secret shared with the LiveKit server. Use at least 32 characters.                                       |
+
+Browsers need no LiveKit address: they reach it under `/livekit/` on the address they opened abinest at. See [Call setup through abinest](/self-hosting/features/calls#call-setup-through-abinest).
 
 The Compose and Swarm files also read these. The API does not.
 
@@ -105,13 +106,10 @@ The Compose and Swarm files also read these. The API does not.
 
 ## Container
 
-These are read by the container entrypoints, not by the API's validation.
+This is read by the container entrypoint, not by the API's validation.
 
-| Variable                           | Image | Default                 | Description                                                                          |
-| ---------------------------------- | ----- | ----------------------- | ------------------------------------------------------------------------------------ |
-| `skip_migration` / `SKIP_MIGRATION` | api   | `false`                 | `true` skips the database migrations that normally run before the API starts.        |
-| `API_BASE_URL`                     | panel | `/api/v1`               | API base URL the browser uses. Keep the default to stay on the same origin.          |
-| `API_PROXY_TARGET`                 | panel | `http://api:3000`       | Where nginx forwards `/api` and `/socket.io`.                                        |
-| `APP_ENV`                          | panel | `production`            | Environment name exposed to the browser.                                             |
+| Variable                            | Default | Description                                                                  |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `skip_migration` / `SKIP_MIGRATION` | `false` | `true` skips the database migrations that normally run before the API starts. |
 
-The panel's nginx also forwards `/livekit/` to `livekit:7880`. That target is fixed: the LiveKit service must be reachable as `livekit` on the panel's network. Without it, only `/livekit/` fails.
+The panel has no variables of its own. It always calls the address that served it.
