@@ -1,6 +1,6 @@
 # Voice calls
 
-People can call each other from a private room. Voice calls are **off by default**. To turn them on you run [LiveKit](https://livekit.io), an open-source media server, next to abinest and give the API four variables.
+People can call each other from a private room. Voice calls are **off by default**. To turn them on you run [LiveKit](https://livekit.io), an open-source media server, next to abinest and give the API three variables.
 
 ## What people get
 
@@ -12,13 +12,13 @@ How calls behave for people is described in [Concepts](/guide/concepts#voice-cal
 ## How it works
 
 ```
-browser ── https/wss ──▶ panel (nginx) ──▶ api            ringing, accept, hang up
-browser ── wss /livekit/ ──▶ panel (nginx) ──▶ livekit:7880   call setup
-browser ── UDP 7882 or TCP 7881 ─────────────▶ livekit        audio
-livekit ── webhook ──▶ api                                 who left the call
+browser ── https/wss ──▶ api                          ringing, accept, hang up
+browser ── wss /livekit/ ──▶ api ──▶ livekit:7880     call setup
+browser ── UDP 7882 or TCP 7881 ──▶ livekit           audio
+livekit ── webhook ──▶ api                            who left the call
 ```
 
-The audio goes **straight from the browser to LiveKit**. It passes through neither the panel nor your reverse proxy, so LiveKit's media ports must be reachable from your users.
+The audio goes **straight from the browser to LiveKit**. It passes through neither abinest nor your reverse proxy, so LiveKit's media ports must be reachable from your users.
 
 ## Before you start
 
@@ -29,12 +29,11 @@ The audio goes **straight from the browser to LiveKit**. It passes through neith
 
 ## Variables
 
-Set all four, or none. With none, calls are off and the panel shows no call button. With only some of them, the API does not start and names the missing ones.
+Set all three, or none. With none, calls are off and the panel shows no call button. With only some of them, the API does not start and names the missing ones.
 
 | Variable             | Value                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `LIVEKIT_URL`        | How the **API** reaches LiveKit. With the shipped files: `http://livekit:7880`.                   |
-| `LIVEKIT_PUBLIC_URL` | How **browsers** reach LiveKit: the panel's address plus `/livekit`, for example `wss://chat.example.com/livekit`. Use `ws://` only on `localhost`. |
+| `LIVEKIT_URL`        | How the **API** reaches LiveKit. With the shipped files: `http://livekit:7880`. Browsers need no LiveKit address. |
 | `LIVEKIT_API_KEY`    | A name you choose, for example `abinest`.                                                         |
 | `LIVEKIT_API_SECRET` | A secret you choose. Use at least 32 characters: `openssl rand -hex 32`. LiveKit only logs an error for a shorter one, so check it yourself. |
 
@@ -45,7 +44,7 @@ The same key and secret configure both the API and the LiveKit server: the shipp
 ### Docker Compose
 
 1. Download [livekit.yaml](/self-hosting/compose/livekit.yaml) and put it next to `docker-compose.yml`.
-2. Set the four variables in `.env`.
+2. Set the three variables in `.env`.
 3. Open TCP `7881` and UDP `7882` on the host firewall and in your cloud provider's firewall.
 4. Start with the `calls` profile, together with any other profile you use:
 
@@ -58,7 +57,7 @@ Setting the variables without the profile leaves the call button visible, but ca
 ### Docker Swarm
 
 1. Download [livekit.yaml](/self-hosting/swarm/livekit.yaml) and put it next to `stack.yml`.
-2. Set the four variables in `.env`.
+2. Set the three variables in `.env`.
 3. Open TCP `7881` and UDP `7882` on the node that runs LiveKit. The ports are published directly on that node, not through the routing mesh.
 4. On a Swarm with more than one node, set `LIVEKIT_NODE_CONSTRAINT` so LiveKit stays on the node you opened, for example `"node.hostname == media-1"`. The default is any manager node.
 5. [Deploy](/self-hosting/docker-swarm#deploy) the stack.
@@ -67,12 +66,25 @@ Swarm cannot edit a config in place. After you change `livekit.yaml`, set `LIVEK
 
 If you do not use calls, see [what the stack does](/self-hosting/docker-swarm#what-the-stack-does) about the `livekit` service.
 
+## Call setup through abinest
+
+Before audio flows, the browser and LiveKit set the call up over HTTP and a WebSocket (signaling). The browser sends this to `/livekit/` on the address it opened abinest at, and the API forwards it to `LIVEKIT_URL`. LiveKit needs no public address, domain or certificate for it, and port `7880` stays unpublished.
+
+- Only signaling paths under `/livekit/rtc` are forwarded. LiveKit's server API is not reachable this way.
+- The API passes no cookies in either direction. LiveKit authorizes each connection with the short-lived join token.
+- While calls are off, every `/livekit/` request is answered with `404`. When LiveKit cannot be reached, or does not answer within 10 seconds, the answer is `502`.
+- Updating or restarting abinest can interrupt calls in progress, because their signaling goes through it.
+
+### A LiveKit server elsewhere
+
+`LIVEKIT_URL` can point to a LiveKit server on another host. With `https` or `wss`, the API connects over TLS and verifies the certificate, so a self-signed certificate is refused. Signaling then travels from the API's location to that server. Audio still goes directly from the browser to LiveKit, and that server must be able to send its webhook to the API.
+
 ## Your reverse proxy
 
-A proxy in front of the panel needs nothing special beyond what the panel already needs: it must forward WebSocket upgrades, here on `/livekit/` as well as `/socket.io/`.
+TLS ends at your reverse proxy or ingress. In front of abinest, it must forward WebSocket upgrades on `/livekit/` as well as `/socket.io/`, to the same port `3000`. If a load balancer closes idle connections, give WebSockets an idle timeout long enough for your calls.
 
 ::: warning Keep call tokens out of your logs
-LiveKit receives a short-lived join token in the query string of `/livekit/` requests. The panel's nginx does not write those requests to its access log, but its error log can include one when a request fails. Turn off access logging for `/livekit/` on your own proxy too, or strip the query string. A token is valid for 10 minutes and only for one call.
+LiveKit receives a short-lived join token in the query string of `/livekit/` requests. abinest does not write that query string to its logs. Turn off access logging for `/livekit/` on your own proxy, or strip the query string. A token is valid for 10 minutes and only for one call.
 :::
 
 The media ports cannot go through an HTTP proxy.
@@ -89,11 +101,11 @@ rtc:
   node_ip: 192.168.1.10 # an address your browsers can reach
 ```
 
-Remember HTTPS: from another machine, the panel must be opened over `https://` for the microphone to work.
+Remember HTTPS: from another machine, abinest must be opened over `https://` for the microphone to work.
 
 ## Limits
 
-- **TURN is not enabled.** Browsers must reach UDP `7882` or TCP `7881` directly. People on networks that only allow port `443` can open the panel but cannot connect audio. TURN needs its own domain and TLS certificate; see the [LiveKit deployment guide](https://docs.livekit.io/transport/self-hosting/deployment/).
+- **TURN is not enabled.** Browsers must reach UDP `7882` or TCP `7881` directly. People on networks that only allow port `443` can open abinest but cannot connect audio. TURN needs its own domain and TLS certificate; see the [LiveKit deployment guide](https://docs.livekit.io/transport/self-hosting/deployment/).
 - **One LiveKit server.** The shipped files run a single instance.
 - **One API replica**, as for the rest of abinest. See [Requirements](/self-hosting/requirements#one-api-replica).
 
@@ -101,10 +113,11 @@ Remember HTTPS: from another machine, the panel must be opened over `https://` f
 
 | What you see | What to check |
 | --- | --- |
-| No call button in a private room | The four variables are not set on the `api` service, or the API was not restarted after setting them. The button also appears only in private rooms. |
-| The API does not start and names `LIVEKIT_*` variables | Only some of the four are set. Set them all, or remove them all. |
+| No call button in a private room | The three variables are not set on the `api` service, or the API was not restarted after setting them. The button also appears only in private rooms. |
+| The API does not start and names `LIVEKIT_*` variables | Only some of the three are set. Set them all, or remove them all. |
 | "Allow microphone access" error | The browser denied the microphone, or the panel is not on HTTPS or `localhost`. |
 | The call connects but nobody hears anything, or the audio fails to connect | UDP `7882` and TCP `7881` are blocked, or LiveKit advertises an address browsers cannot reach. See [Testing on one machine or a LAN](#testing-on-one-machine-or-a-lan). |
+| Joining a call fails and `/livekit/` requests answer `502` | The API cannot reach `LIVEKIT_URL`. Its log has `LiveKit signaling failed` with an error code. Check that LiveKit runs and the address is right. |
 | A call stays open after someone's browser closed | LiveKit cannot reach the API's webhook at `http://api:3000/api/v1/calls/livekit/webhook`. The API still ends an active call within about two minutes once its media room is gone. |
 
 The API logs `Rejected a LiveKit webhook` when a webhook's signature does not match. That means LiveKit and the API were given different keys.

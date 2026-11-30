@@ -19,12 +19,12 @@ See [Concepts](/guide/concepts) for what each of these means in practice.
 
 ## How it is put together
 
-abinest ships as two containers next to a PostgreSQL database.
+abinest ships as one container image, which runs next to a PostgreSQL database.
 
 | Part      | What it does                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------ |
-| Panel | The web app people use. A single-page app served by nginx, which also forwards API traffic to the API. |
-| API   | Holds all the data and rules, serves the panel, pushes live updates and hosts plugins.                 |
+| Panel    | The web app people use. A single-page app that the API serves from its own address.                  |
+| API      | Holds all the data and rules, serves the panel, pushes live updates and hosts plugins.               |
 | Postgres | The only required dependency. The API creates and migrates its own tables.                          |
 
 Redis, S3-compatible storage, an SMTP server and a LiveKit server for voice calls are optional. Uploaded files are kept on the API's disk unless you choose a bucket. Mail is off until you turn it on. Redis adds retries to notification delivery and lets realtime updates span replicas. See [Requirements](/self-hosting/requirements).
