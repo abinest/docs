@@ -11,6 +11,8 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-a-password
 ```
 
+The [access settings](/self-hosting/system-settings#access) do not apply to this account. It is created even when sign-up is closed or its email domain is not on the allowed list, and its sign-in is not affected.
+
 Then open abinest in your browser, on port `3000` with the shipped files or at your own domain, and sign in with that email and password.
 
 | Rule                                     | Detail                                                                             |
