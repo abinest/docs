@@ -2,7 +2,7 @@
 
 This page covers the building blocks of abinest and how they relate: what people see and what the rules are. For operating an instance, see [Self-hosting](/self-hosting/requirements).
 
-Administrators can give an instance its own [application name](/self-hosting/system-settings#general), which the panel shows in place of "abinest". They can also turn new [voice calls](#voice-calls) off, set [upload limits](/self-hosting/system-settings#files) and choose how much detail the [server logs](/self-hosting/system-settings#server-logs) hold, all without a restart.
+Administrators can give an instance its own [application name](/self-hosting/system-settings#general), which the panel shows in place of "abinest". They can also [limit who can sign up, create projects and how long join links work](/self-hosting/system-settings#access), turn new [voice calls](#voice-calls) off, set [upload limits](/self-hosting/system-settings#files) and choose how much detail the [server logs](/self-hosting/system-settings#server-logs) hold, all without a restart.
 
 ```
 Project
@@ -21,7 +21,7 @@ Everyone who signs in is a **user**. Every user has a **platform role**:
 
 | Role    | Can                                                                                  |
 | ------- | ------------------------------------------------------------------------------------ |
-| `USER`  | Use abinest: create projects, join projects, chat.                                   |
+| `USER`  | Use abinest: join projects, chat and, unless it is limited to admins, create projects. |
 | `ADMIN` | Everything a user can, plus manage users and installed plugins on the instance.      |
 
 An administrator can list users, rename them and change their role. The last remaining administrator cannot be demoted. The first administrator comes from configuration, see [First admin](/self-hosting/first-admin).
@@ -36,6 +36,7 @@ A user can edit their own name, avatar and password, and set their availability:
 
 A **project** is the unit of access. Its content is visible to its members and to nobody else.
 
+- By default every user can create projects. An administrator can [limit this to administrators](/self-hosting/system-settings#project-creation). Existing projects and memberships stay as they are.
 - Whoever creates a project becomes its first **project administrator**. The project gets a URL name (slug) generated from its name.
 - Members have one of two roles inside the project: `ADMIN` or `MEMBER`.
 - A project administrator renames or deletes the project, changes member roles, removes members and manages join links.
@@ -47,6 +48,16 @@ A **project** is the unit of access. Its content is visible to its members and t
 People do not get added directly. A project administrator creates a **join link** with a lifetime of 1 hour, 1 day, 7 days, 30 days, or no expiry. Several links can be active at once, and each can be revoked.
 
 A signed-in user who opens an active link joins as a `MEMBER`. Opening the link only shows it; accepting it joins. Every administrator of the project gets a notification when someone joins.
+
+#### Link duration limit
+
+An administrator can set the [longest duration a join link may have](/self-hosting/system-settings#join-links). Project administrators are then offered only the durations within that limit.
+
+The limit also applies to links that already exist. A link stops working at its own expiry, or at its creation time plus the limit, whichever comes first, and the panel shows that date. For example, under a limit of 7 days, a link without an expiry that was created 10 days ago has expired. If the limit is later relaxed, a link that expired only because of the limit works again. A revoked link, or one past its own expiry, stays inactive.
+
+#### Signing up through a link
+
+Someone without an account can open a join link, sign up from that screen and return to it. Signing up does not add them to the project: they still accept the link to join, and the link stays usable. An administrator can [require a join link to sign up, or close sign-up](/self-hosting/system-settings#sign-up). With sign-up closed, the join screen offers only sign-in.
 
 ## Workspaces and rooms
 

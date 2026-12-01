@@ -91,6 +91,12 @@ The database does not change for this.
 - **Docker Swarm:** the new `stack.yml` **always** contains a `livekit` service and reads [livekit.yaml](/self-hosting/swarm/livekit.yaml) from the same directory. Either download it and [set up calls](/self-hosting/features/calls#docker-swarm), or delete the `livekit` service and the `configs` block before you deploy. The deploy command has [changed](#docker-swarm) too.
 - **Your own reverse proxy:** it must forward WebSocket upgrades on `/livekit/` too. abinest forwards that path to LiveKit itself.
 
+### Access settings
+
+0.2 adds [access settings](/self-hosting/system-settings#access) for sign-up, email domains, project creation and join link duration. **Their defaults keep the 0.1 behaviour:** anyone can sign up with any email address, every user can create projects and join links can last without limit. You do not need to do anything, and there is no database migration or new environment variable for them.
+
+If you restrict them and later roll back to 0.1, **the restrictions no longer apply**. Join links that only the duration limit had expired work again.
+
 ### Removed variables
 
 | Removed variable                    | Now set in                                              |

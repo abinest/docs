@@ -1,6 +1,6 @@
 # System settings
 
-Administrators change the app name, mail, sign-in sessions, voice calls, upload limits, the plugin registry, server logging and a few other instance-wide settings in the panel. Open the account menu and choose **Settings** under **Admin**, or go to `/settings`. Only administrators can open the page.
+Administrators change who can sign up and what members can do, the app name, mail, sign-in sessions, voice calls, upload limits, the plugin registry, server logging and a few other instance-wide settings in the panel. Open the account menu and choose **Settings** under **Admin**, or go to `/settings`. Only administrators can open the page.
 
 Settings are stored in the database and take effect without a restart. Until you save a setting, its default applies. They replace environment variables, except for the [level of detail in the server logs](#server-logs), which overrides `LOG_LEVEL`, and [voice calls](#voice-calls), which also need the `LIVEKIT_*` variables. What stays in the environment, such as the database, storage and Redis, is listed in [Environment variables](/reference/environment-variables).
 
@@ -28,7 +28,7 @@ Without the key you can change every other setting, but you cannot save a secret
 Store the key with your other deployment secrets. If you lose or change it, the stored secrets cannot be read, and you have to enter them again.
 :::
 
-The page has six tabs: **General** (app name, staying signed in, voice calls, updates and server logs), **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Email and Files tabs, one Save covers both of their sections.
+The page has seven tabs: **General** (app name, staying signed in, voice calls, updates and server logs), **Access**, **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
 
 ## General
 
@@ -62,6 +62,62 @@ Calls work only when LiveKit is configured **and** this switch is on. Without th
 Turning it off blocks **new** calls only. A call that is already ringing can still be answered or declined, and a call in progress keeps working until someone hangs up, even if its connection has to reconnect. Leave LiveKit running until those calls have ended.
 
 An open panel picks up the change when you return to its window. Until then it may still show the call button; using it shows a message that voice calls are turned off.
+
+## Access
+
+The **Access** tab controls who can create an account, who can create projects and how long join links work. By default nothing is restricted. The API enforces these settings, including for requests that do not come from the panel.
+
+### Sign-up
+
+| Setting      | Default | Description                                   |
+| ------------ | ------- | --------------------------------------------- |
+| New accounts | Open    | Who can create an account. See the options below. |
+
+| Option          | Who can create an account                                       |
+| --------------- | --------------------------------------------------------------- |
+| Open            | Anyone who can reach your instance.                             |
+| Invitation only | Only someone who signs up from an active [join link](/guide/concepts#joining). A revoked or expired link does not work, including one expired by the [duration limit](#join-links). |
+| Closed          | Nobody, not even with a join link.                              |
+
+::: warning Every project admin can invite
+With **Invitation only**, anyone with an active join link can sign up, and **every project administrator** can create these links, not only platform administrators. A link is not tied to one person and can be used again until it expires or is revoked. If users can create projects, each of them administers their own projects and can invite new people. To prevent that, also set [project creation](#project-creation) to **Admins only** and check who administers the existing projects.
+:::
+
+**Closed** only stops new accounts. People who already have one can still join projects with a join link. abinest has no way for an administrator to create or invite an account, so while sign-up is closed no new person can be added. The exception is the [first administrator](/self-hosting/first-admin) of an empty database.
+
+Signing in is not affected by either option. The sign-in page offers sign-up only when it can work: when sign-up is open, or when it is by invitation and the visitor came from a join link.
+
+### Email domains
+
+| Setting         | Default     | Description                                                             |
+| --------------- | ----------- | ----------------------------------------------------------------------- |
+| Allowed domains | All domains | With **Only these domains**, only email addresses on a listed domain can sign up. The list holds 1 to 100 domains. |
+
+The list applies in every sign-up mode, including sign-up through a join link. The part after `@` must match a listed domain exactly, without regard to case. A domain does not cover its subdomains: to allow both, list `example.com` and `mail.example.com`. The panel trims and lowercases what you type and removes a leading `@`. Wildcards are not supported.
+
+Existing accounts are not affected, whatever their address. Neither are the [first administrator](/self-hosting/first-admin) and the accounts that plugins create for themselves.
+
+::: warning The list does not prove who owns an address
+abinest does not verify email addresses. Anyone who is otherwise able to sign up can enter an address on an allowed domain that is not theirs.
+:::
+
+### Project creation
+
+| Setting                 | Default    | Description                                                                 |
+| ----------------------- | ---------- | --------------------------------------------------------------------------- |
+| Who can create projects | Every user | With **Admins only**, only [platform administrators](/guide/concepts#users-and-roles) can create projects. |
+
+Existing projects, memberships and project roles do not change. A project administrator can still manage their project and create join links for it. The panel hides project creation from everyone else, and a user without any project is told that they need an invitation.
+
+### Join links
+
+| Setting               | Default   | Description                                                                          |
+| --------------------- | --------- | ------------------------------------------------------------------------------------ |
+| Longest link duration | Unlimited | The longest duration a project administrator can choose: Unlimited, 30 days, 7 days, 1 day or 1 hour. |
+
+The limit **also ends older links**. A link stops working at its own expiry, or at its creation time plus the limit, whichever comes first. Nothing stored changes, so relaxing the limit brings back the links that only the limit had expired. To end a link for good, revoke it. See [Link duration limit](/guide/concepts#link-duration-limit).
+
+An open panel picks up a change to the access settings when you return to its window. Until then it may still offer something that is no longer allowed; the request is refused with a message that says why.
 
 ## Email
 
@@ -181,7 +237,28 @@ Signed in as an administrator, you can do the same through the API.
 | Send a test email to yourself | `POST /api/v1/system/settings/mail/test`                                   |
 | Read the public settings      | `GET /api/v1/system/public`, no sign-in needed                             |
 
-The groups are `general`, `auth`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics` and `files`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
+The groups are `general`, `auth`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics`, `files` and `access`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
+
+In `access`, the fields and their values are:
+
+| Field                 | Values                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `registration`        | `open` (default), `invitation` or `closed`                                                  |
+| `allowedEmailDomains` | `null` (default, every domain) or 1 to 100 unique lowercase domains such as `["example.com"]`, without `@` or wildcards |
+| `projectCreation`     | `everyone` (default) or `admins`                                                            |
+| `maxJoinLinkDuration` | `unlimited` (default), `30d`, `7d`, `1d` or `1h`                                            |
+
+`POST /api/v1/auth/register` accepts an optional `joinToken`, the token at the end of a join link. It is checked only when `registration` is `invitation`. A refused registration returns the first of these that applies:
+
+| Code                          | Status | Meaning                                |
+| ----------------------------- | ------ | -------------------------------------- |
+| `REGISTRATION_CLOSED`         | `403`  | Sign-up is closed.                     |
+| `REGISTRATION_INVITE_REQUIRED` | `403` | No `joinToken` was sent.               |
+| `JOIN_TOKEN_NOT_FOUND`        | `404`  | The token does not exist.              |
+| `JOIN_TOKEN_INACTIVE`         | `409`  | The token is revoked or expired.       |
+| `EMAIL_DOMAIN_NOT_ALLOWED`    | `422`  | The email domain is not on the list.   |
+
+The API checks whether the address already has an account only after these, so a refused visitor cannot find that out. The other settings return `PROJECT_CREATION_RESTRICTED` (`403`) when a user may not create a project, and `JOIN_LINK_DURATION_NOT_ALLOWED` (`422`) when a join link's duration is above the limit.
 
 The `runtime` part of the settings response includes `callsConfigured`, which is `true` when all `LIVEKIT_*` variables are set.
 
@@ -194,5 +271,6 @@ The `runtime` part of the settings response includes `callsConfigured`, which is
 | `appName`      | The application name.                                                   |
 | `callsEnabled` | `true` when LiveKit is configured and **Allow voice calls** is on.      |
 | `uploadLimits` | The [Files](#files) settings: `maxByteSize`, `allowedExtensions` and `maxAttachments`. `null` means no restriction. |
+| `access`       | The [Access](#access) settings `registration`, `projectCreation` and `maxJoinLinkDuration`. The list of email domains is not included. |
 
 Anyone who can reach your instance can read them.
