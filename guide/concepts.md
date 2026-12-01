@@ -2,7 +2,7 @@
 
 This page covers the building blocks of abinest and how they relate: what people see and what the rules are. For operating an instance, see [Self-hosting](/self-hosting/requirements).
 
-Administrators can give an instance its own [application name](/self-hosting/system-settings#general), which the panel shows in place of "abinest". They can also turn new [voice calls](#voice-calls) off and change the server's [log level](/self-hosting/system-settings#diagnostics) without a restart.
+Administrators can give an instance its own [application name](/self-hosting/system-settings#general), which the panel shows in place of "abinest". They can also turn new [voice calls](#voice-calls) off, set [upload limits](/self-hosting/system-settings#files) and choose how much detail the [server logs](/self-hosting/system-settings#server-logs) hold, all without a restart.
 
 ```
 Project
@@ -110,7 +110,16 @@ Messages are written in a limited subset of markdown, and the same renderer show
 
 ### Attachments
 
-A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, plain text, or a Word or Excel document (`.docx`, `.xlsx`). Everyone who can see the room can open the attachment, and images are previewed in the message stream. A person who has left a group can still open the attachments of the messages in their history.
+By default a file of any type can be attached, up to 10 MiB, and a message has no limit on the number of files. An administrator can change all three under [Settings > Files](/self-hosting/system-settings#files): the maximum size, a list of allowed file extensions, and the number of files per message. The panel checks a file when you add it and again before sending, and says which limit it breaks.
+
+Everyone who can see the room can open an attachment. A person who has left a group can still open the attachments of the messages in their history. Changing a limit never removes or hides files that are already there.
+
+An attachment's type comes from its file extension, not from what the uploading browser reports. It decides how the file is opened:
+
+- **JPEG, PNG, GIF and WebP** images are previewed in the message stream and can be shown in the browser.
+- **Everything else** is downloaded, including SVG, HTML and PDF files. HTML and JavaScript files are also sent as plain text, so a browser does not run them.
+
+Profile photos have their own fixed rules, whatever the upload limits are: a JPEG, PNG, GIF or WebP image of up to 5 MiB.
 
 ## Voice calls
 

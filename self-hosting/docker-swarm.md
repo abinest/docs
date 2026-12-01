@@ -63,7 +63,7 @@ docker service logs -f abinest_api
 abinest is published on port `3000`. LiveKit, when it runs, publishes TCP `7881` and UDP `7882` on its node.
 
 ::: tip Behind a reverse proxy
-Point your proxy or domain at port `3000` of the `api` service and have it forward WebSocket upgrades. If the proxy reaches the service over the overlay network, remove the `ports` block from the service, or firewall the port, so that it is not also exposed directly.
+Point your proxy or domain at port `3000` of the `api` service, have it forward WebSocket upgrades and let it [accept request bodies as large as your uploads](/self-hosting/requirements#upload-size-and-your-reverse-proxy). If the proxy reaches the service over the overlay network, remove the `ports` block from the service, or firewall the port, so that it is not also exposed directly.
 :::
 
 ## What the stack does
@@ -75,7 +75,11 @@ Point your proxy or domain at port `3000` of the `api` service and have it forwa
 - Backups are yours to run. With `fs`, back up the `api-data` volume together with the database, and watch its free disk space.
 - Migrations run on start. The image applies pending database migrations before it starts. The stack sets `skip_migration` to `false`. If you ever scale the API, set it to `true` and run migrations separately.
 - Safe updates. A new task starts and becomes healthy before the old one stops, and a failed update rolls back. `livekit` is the exception: its old task stops first, to free the ports it publishes on the node. Calls in progress are interrupted while it restarts. Updating or restarting `api` can interrupt calls too, because call setup goes through it.
-- Resource limits. The `api` service gets 1 CPU and 512 MB.
+- Resource limits. The `api` service gets 1 CPU and 512 MB. See [Large uploads](#large-uploads).
+
+## Large uploads
+
+The API holds each upload in memory until it has stored it. Within the 512 MB limit, a few large uploads at once, or one of a few hundred MB, can be enough for the container to be stopped for running out of memory. The panel, the API and everything else it serves are unavailable until the new task is up. If you raise the [maximum file size](/self-hosting/system-settings#large-files), raise `deploy.resources.limits.memory` of the `api` service in `stack.yml` too, and deploy again.
 
 ## The file
 

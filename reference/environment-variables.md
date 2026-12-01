@@ -12,7 +12,7 @@ Mail, session lifetimes, the plugin registry and the update check are not enviro
 | ----------- | -------------------------------------- | --------------------------------------------------------------------------- |
 | `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The image sets `production`.         |
 | `PORT`      | `3000`                                 | Port the API and the panel are served on. The Compose and Swarm files fix it to `3000`. |
-| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. An administrator can override it in [System settings](/self-hosting/system-settings#diagnostics) while the API runs. |
+| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. An administrator can override it in [System settings](/self-hosting/system-settings#server-logs) while the API runs. |
 
 ## Database
 

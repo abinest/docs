@@ -10,7 +10,7 @@ The API checks GitHub at most once a day and only after an admin opens the panel
 
 ## Upgrading to 0.2
 
-0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page. **Both are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
+0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. By default [every file type can be uploaded](#file-uploads). It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page. **All three are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
 
 That means:
 
@@ -68,6 +68,21 @@ If you used a bucket and leave out `STORAGE_DRIVER=s3`, the API still starts. It
 
 abinest does not need a public bucket. If you allowed anonymous reads for `STORAGE_PUBLIC_URL`, remove that bucket policy.
 
+### File uploads
+
+0.1 accepted only JPEG, PNG, GIF and WebP images, PDF, plain text, `.docx` and `.xlsx` files, up to 10 MiB. **This is a breaking change:** after the upgrade **every file type is accepted**, including programs. The maximum size stays 10 MiB, and a message has no limit on the number of files.
+
+If people you do not fully trust can sign in, open [Settings > Files](/self-hosting/system-settings#files) right after the upgrade and list the extensions you allow. The same tab changes the maximum size and limits the files per message.
+
+Also:
+
+- Only JPEG, PNG, GIF and WebP files are shown in the browser. Everything else, including PDF, is downloaded.
+- The type of a new attachment comes from its file extension. Files uploaded before the upgrade keep their stored type.
+- Check that your reverse proxy [accepts uploads of this size](/self-hosting/requirements#upload-size-and-your-reverse-proxy).
+- An upload that is too large is now answered with `422` and `FILE_TOO_LARGE`, not `413`. A type that is not allowed is `FILE_TYPE_NOT_ALLOWED`, and too many files on a message is `TOO_MANY_ATTACHMENTS`. API clients that expect other responses need updating.
+
+The database does not change for this.
+
 ### Voice calls
 
 0.2 adds [voice calls](/self-hosting/features/calls). They stay **off** until you set the three `LIVEKIT_*` variables, so nothing changes if you skip them. The database migration creates the call tables and adds one column to messages; existing data is not changed.
@@ -85,7 +100,7 @@ abinest does not need a public bucket. If you allowed anonymous reads for `STORA
 | `STORAGE_PRESIGN_EXPIRES_SECONDS`   | Nowhere. abinest does not use presigned URLs.           |
 | `STORAGE_ENABLED`                   | Nowhere. Storage is always on; `STORAGE_DRIVER` chooses the backend. |
 | `STORAGE_PUBLIC_URL`                | Nowhere. abinest does not create public file links.     |
-| `MAIL_APP_NAME`                     | Settings > General, as the application name             |
+| `MAIL_APP_NAME`                     | Settings > General, as the app name                     |
 | `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SECURE`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Settings > Email |
 | `NOTIFICATION_EMAIL_ENABLED`        | Settings > Notifications                                |
 | `NOTIFICATION_ENABLED`              | Nowhere. Notifications are always on.                   |
@@ -141,5 +156,9 @@ Pointing the image references back at the old version restores the application. 
 To return to 0.1, also restore the old Compose or stack file, both 0.1 images and their variables, and point your proxy back at the panel's port.
 
 0.1 reads files only from a bucket, with `STORAGE_ENABLED=true`. Files that 0.2 saved to the local filesystem are not available after a rollback to 0.1.
+
+::: danger Files uploaded after the upgrade
+0.2 accepts file types that 0.1 refused. 0.1 shows every file with an image type in the browser instead of downloading it, including SVG, which can contain script that runs with the access of whoever opens it. If people you do not trust could upload while you ran 0.2, delete the rooms that hold such files before you roll back, or stay on 0.2.
+:::
 
 A skipped plugin needs no action when you roll back: it starts again once its range matches.
