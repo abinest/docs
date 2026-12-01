@@ -36,7 +36,7 @@ The Postgres password is placed inside the `DATABASE_URL` the stack builds for t
 docker compose up -d
 ```
 
-Compose waits for Postgres to report healthy, then starts the API. The API applies database migrations and creates the first administrator before it accepts traffic. abinest is published on port `3000`. A reverse proxy in front of it must forward WebSocket upgrades.
+Compose waits for Postgres to report healthy, then starts the API. The API applies database migrations and creates the first administrator before it accepts traffic. abinest is published on port `3000`. A reverse proxy in front of it must forward WebSocket upgrades and [accept request bodies as large as your uploads](/self-hosting/requirements#upload-size-and-your-reverse-proxy).
 
 Check that everything is running:
 
@@ -65,6 +65,10 @@ docker compose --profile redis --profile minio --profile mail up -d
 Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point the mail settings at a real SMTP server for production.
 
 The `calls` profile is the only one that publishes ports besides abinest and Mailpit: LiveKit's media ports must be reachable by your users, because call audio goes straight to LiveKit. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
+
+## Large uploads
+
+The Compose file sets no memory limit, so the API can use the memory of the machine. It holds each upload in memory until it has stored it, so if you raise the [maximum file size](/self-hosting/system-settings#large-files), make sure the machine has room for the uploads that can run at the same time, next to PostgreSQL and anything else on it.
 
 ## Data
 

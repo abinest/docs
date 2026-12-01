@@ -45,9 +45,19 @@ Use Redis in production if you rely on notification email. Without it, mentionin
 ## Host
 
 - Docker Engine with Compose v2 for a [single host](/self-hosting/docker-compose), or a Docker Swarm for the [Swarm stack](/self-hosting/docker-swarm).
-- Enough memory for the limit the Swarm stack ships with: 512 MB for the `api` service. Treat it as a starting point, since every installed plugin runs in its own worker thread inside that process.
+- Enough memory for the limit the Swarm stack ships with: 512 MB for the `api` service. Treat it as a starting point, since every installed plugin runs in its own worker thread inside that process, and the API holds each [file upload](/self-hosting/system-settings#large-files) in memory until it has stored it.
 - A way to terminate TLS in front of abinest, such as a reverse proxy or your platform's ingress. It must forward WebSocket upgrades to port `3000`. Voice calls require TLS: browsers allow the microphone only over HTTPS or on `localhost`.
 - For voice calls, TCP `7881` and UDP `7882` open to your users.
+
+## Upload size and your reverse proxy
+
+A reverse proxy or ingress in front of abinest has to accept request bodies a little larger than the [maximum file size](/self-hosting/system-settings#files), which is 10 MiB unless you change it and at most 2047 MiB. The extra room is for the multipart wrapping around the file. Many proxies have a lower limit of their own: nginx accepts only 1 MB by default. For the default file size:
+
+```nginx
+client_max_body_size 11m;
+```
+
+When the proxy is the one that refuses a file, the request never reaches abinest, and the panel shows a general error instead of naming the size limit. Also check the proxy's timeouts if you allow large files.
 
 ## One API replica
 
