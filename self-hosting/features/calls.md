@@ -1,6 +1,6 @@
 # Voice calls
 
-People can call each other from a private room. Voice calls are **off by default**. To turn them on you run [LiveKit](https://livekit.io), an open-source media server, next to abinest and give the API three variables.
+People can call each other from a private room. Voice calls are **off by default**. To turn them on you run [LiveKit](https://livekit.io), an open-source media server, next to abinest and give the API three variables. After that, an administrator can [turn calls off and on](#turning-calls-off) in the panel.
 
 ## What people get
 
@@ -66,13 +66,21 @@ Swarm cannot edit a config in place. After you change `livekit.yaml`, set `LIVEK
 
 If you do not use calls, see [what the stack does](/self-hosting/docker-swarm#what-the-stack-does) about the `livekit` service.
 
+## Turning calls off
+
+To stop new calls without changing the deployment, an administrator switches off **Allow voice calls** under [Settings > General](/self-hosting/system-settings#voice-calls). The switch is on by default, and it takes effect without a restart.
+
+Nobody can start a new call while it is off. Calls that are already ringing or in progress are not ended: they can be answered, declined, reconnected and hung up as usual. Keep LiveKit running and the variables set until they have ended.
+
+Removing the variables also turns calls off, but it needs a restart and cuts the API off from calls in progress.
+
 ## Call setup through abinest
 
 Before audio flows, the browser and LiveKit set the call up over HTTP and a WebSocket (signaling). The browser sends this to `/livekit/` on the address it opened abinest at, and the API forwards it to `LIVEKIT_URL`. LiveKit needs no public address, domain or certificate for it, and port `7880` stays unpublished.
 
 - Only signaling paths under `/livekit/rtc` are forwarded. LiveKit's server API is not reachable this way.
 - The API passes no cookies in either direction. LiveKit authorizes each connection with the short-lived join token.
-- While calls are off, every `/livekit/` request is answered with `404`. When LiveKit cannot be reached, or does not answer within 10 seconds, the answer is `502`.
+- Without the `LIVEKIT_*` variables, every `/livekit/` request is answered with `404`. Turning calls off in the panel does not change this: signaling is still forwarded, so calls in progress can reconnect. When LiveKit cannot be reached, or does not answer within 10 seconds, the answer is `502`.
 - Updating or restarting abinest can interrupt calls in progress, because their signaling goes through it.
 
 ### A LiveKit server elsewhere
@@ -113,7 +121,7 @@ Remember HTTPS: from another machine, abinest must be opened over `https://` for
 
 | What you see | What to check |
 | --- | --- |
-| No call button in a private room | The three variables are not set on the `api` service, or the API was not restarted after setting them. The button also appears only in private rooms. |
+| No call button in a private room | The three variables are not set on the `api` service, the API was not restarted after setting them, or **Allow voice calls** is off under [Settings > General](/self-hosting/system-settings#voice-calls). The button also appears only in private rooms. |
 | The API does not start and names `LIVEKIT_*` variables | Only some of the three are set. Set them all, or remove them all. |
 | "Allow microphone access" error | The browser denied the microphone, or the panel is not on HTTPS or `localhost`. |
 | The call connects but nobody hears anything, or the audio fails to connect | UDP `7882` and TCP `7881` are blocked, or LiveKit advertises an address browsers cannot reach. See [Testing on one machine or a LAN](#testing-on-one-machine-or-a-lan). |

@@ -12,7 +12,7 @@ Mail, session lifetimes, the plugin registry and the update check are not enviro
 | ----------- | -------------------------------------- | --------------------------------------------------------------------------- |
 | `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The image sets `production`.         |
 | `PORT`      | `3000`                                 | Port the API and the panel are served on. The Compose and Swarm files fix it to `3000`. |
-| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.             |
+| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. An administrator can override it in [System settings](/self-hosting/system-settings#diagnostics) while the API runs. |
 
 ## Database
 
@@ -73,7 +73,7 @@ Notifications are always on. Redis only changes [how they are delivered](/self-h
 
 ## Voice calls
 
-[Voice calls](/self-hosting/features/calls) are off unless all three variables are set. Setting only some of them stops the API at start, and the error names the missing ones.
+[Voice calls](/self-hosting/features/calls) are off unless all three variables are set. Setting only some of them stops the API at start, and the error names the missing ones. With all three set, an administrator can still [turn new calls off](/self-hosting/system-settings#voice-calls) in the panel.
 
 | Variable             | Default | Description                                                                                                  |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
