@@ -2,6 +2,8 @@
 
 This page covers the building blocks of abinest and how they relate: what people see and what the rules are. For operating an instance, see [Self-hosting](/self-hosting/requirements).
 
+Administrators can give an instance its own [application name](/self-hosting/system-settings#general), which the panel shows in place of "abinest". They can also turn new [voice calls](#voice-calls) off and change the server's [log level](/self-hosting/system-settings#diagnostics) without a restart.
+
 ```
 Project
 ├── members
@@ -112,7 +114,7 @@ A file can be up to 10 MiB and must be an image (JPEG, PNG, GIF, WebP), a PDF, p
 
 ## Voice calls
 
-When an administrator has [turned them on](/self-hosting/features/calls), two people can talk from their **private room** with the call button in its header. Calls are 1:1 and audio only.
+When voice calls are [set up](/self-hosting/features/calls) and not [switched off](/self-hosting/features/calls#turning-calls-off), two people can talk from their **private room** with the call button in its header. Calls are 1:1 and audio only. Switching them off blocks new calls only: a call that is already ringing or in progress can finish.
 
 - **Ringing.** Every open tab and device of the person called rings. The caller sees "Calling…" until the call is answered or declined, or for 30 seconds. That is the same whether the other person is offline, invisible, busy or set to do not disturb, so a call reveals nothing about their availability. A declined call is shown as declined.
 - **Answering.** The incoming call appears in a corner of the screen without blocking the page. The first tab or device that answers takes the call, and the others stop ringing. With do not disturb, it appears without sound. Muting a room does not affect calls.
