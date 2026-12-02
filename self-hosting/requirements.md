@@ -24,6 +24,8 @@ In-app notifications are always on and need nothing besides PostgreSQL. File sto
 | Files in a bucket        | `STORAGE_DRIVER=s3`                                              | An S3-compatible endpoint, bucket and credentials  |
 | Mail                     | [Settings > Email](/self-hosting/system-settings#email)          | An SMTP server                                     |
 | Email notifications      | [Settings > Notifications](/self-hosting/system-settings#email-notifications) | Mail enabled |
+| [Email verification](/self-hosting/features/email-verification) | [Settings > Authentication](/self-hosting/system-settings#authentication) | Mail enabled |
+| [Password reset](/self-hosting/features/email-verification#password-reset) | Mail, nothing else to switch | Mail enabled |
 | Notification queue       | `REDIS_URL`                                                      | Redis                                              |
 | Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                                    | `REDIS_URL`                                        |
 | [Voice calls](/self-hosting/features/calls) | All three `LIVEKIT_*` variables                    | A LiveKit server, HTTPS, TCP `7881` and UDP `7882` |

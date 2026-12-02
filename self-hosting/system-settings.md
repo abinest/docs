@@ -28,7 +28,7 @@ Without the key you can change every other setting, but you cannot save a secret
 Store the key with your other deployment secrets. If you lose or change it, the stored secrets cannot be read, and you have to enter them again.
 :::
 
-The page has seven tabs: **General** (app name, staying signed in, voice calls, updates and server logs), **Access**, **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
+The page has eight tabs: **General** (app name, voice calls, updates and server logs), **Access**, **Authentication** (staying signed in, email verification and the password rules), **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
 
 ## General
 
@@ -42,12 +42,26 @@ Because the signed-out pages show it, anyone who can reach your instance can rea
 
 ## Authentication
 
-These are on the **General** tab, under **Staying signed in**.
+The **Authentication** tab holds how long people stay signed in, whether they must verify their email, and the password rules.
+
+### Staying signed in
 
 | Setting                          | Default | Description                                                                                |
 | -------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
 | Ask to sign in again after (days) | `7`    | Maximum lifetime of a session, in days, from `1` to `365`. Applies from each person's next sign-in. |
 | Sign out after inactivity (hours) | `12`   | A session ends after this many hours without activity, from `1` to `720`. Applies from each session's next request. It cannot be longer than the session lifetime. |
+
+### Email verification
+
+| Setting                    | Default | Description                                                                 |
+| -------------------------- | ------- | --------------------------------------------------------------------------- |
+| Require email verification | off     | New people must enter a code that abinest emails them before they can use it. |
+
+The switch can be turned on only while mail is enabled and saved on the [Email](#email) tab. See [Email verification and password reset](/self-hosting/features/email-verification).
+
+### Passwords
+
+The sections **Password rules**, **Reusing passwords** and **Password expiry** decide how strong passwords must be, whether old ones can be used again and how long they last. By default passwords expire after 90 days. See [Password policy](/self-hosting/features/password-policy).
 
 ## Voice calls
 
@@ -98,7 +112,7 @@ The list applies in every sign-up mode, including sign-up through a join link. T
 Existing accounts are not affected, whatever their address. Neither are the [first administrator](/self-hosting/first-admin) and the accounts that plugins create for themselves.
 
 ::: warning The list does not prove who owns an address
-abinest does not verify email addresses. Anyone who is otherwise able to sign up can enter an address on an allowed domain that is not theirs.
+Unless [email verification](/self-hosting/features/email-verification) is on, abinest does not check that an address belongs to the person. Anyone who is otherwise able to sign up can enter an address on an allowed domain that is not theirs.
 :::
 
 ### Project creation
@@ -237,7 +251,7 @@ Signed in as an administrator, you can do the same through the API.
 | Send a test email to yourself | `POST /api/v1/system/settings/mail/test`                                   |
 | Read the public settings      | `GET /api/v1/system/public`, no sign-in needed                             |
 
-The groups are `general`, `auth`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics`, `files` and `access`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
+The groups are `general`, `auth`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics`, `files`, `access` and `passwordPolicy`. In `auth`, `emailVerificationRequired` can be set to `true` only while mail is enabled, otherwise the request answers `422`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
 
 In `access`, the fields and their values are:
 
@@ -272,5 +286,7 @@ The `runtime` part of the settings response includes `callsConfigured`, which is
 | `callsEnabled` | `true` when LiveKit is configured and **Allow voice calls** is on.      |
 | `uploadLimits` | The [Files](#files) settings: `maxByteSize`, `allowedExtensions` and `maxAttachments`. `null` means no restriction. |
 | `access`       | The [Access](#access) settings `registration`, `projectCreation` and `maxJoinLinkDuration`. The list of email domains is not included. |
+| `passwordPolicy` | The five complexity rules of the [password policy](/self-hosting/features/password-policy). History and expiry are not included. |
+| `passwordResetEnabled` | `true` while mail is enabled, so a [reset code](/self-hosting/features/email-verification#password-reset) can be sent. |
 
 Anyone who can reach your instance can read them.

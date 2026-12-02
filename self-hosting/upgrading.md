@@ -97,12 +97,21 @@ The database does not change for this.
 
 If you restrict them and later roll back to 0.1, **the restrictions no longer apply**. Join links that only the duration limit had expired work again.
 
+### Passwords and email addresses
+
+0.2 adds a [password policy](/self-hosting/features/password-policy), [email verification and password reset](/self-hosting/features/email-verification). The database migrations run on start.
+
+- **Passwords expire after 90 days by default.** Each password counts as changed at the moment of the upgrade, so everyone who has not changed theirs by then must do so on the same day. Set the expiry to **Never** under **Settings** > **Authentication** after the upgrade if you do not want that.
+- **Every existing user becomes verified.** Nobody is asked for a code, also if you turn email verification on afterwards. Email verification is off by default.
+- **Password reset** is offered on the sign-in page as soon as mail is enabled.
+- **This is a breaking change for API clients:** `POST /api/v1/auth/change-password` is now `POST /api/v1/auth/password/change`.
+
 ### Removed variables
 
 | Removed variable                    | Now set in                                              |
 | ----------------------------------- | ------------------------------------------------------- |
-| `SESSION_TTL_DAYS`                  | Settings > General                                      |
-| `SESSION_IDLE_HOURS`                | Settings > General                                      |
+| `SESSION_TTL_DAYS`                  | Settings > Authentication                                      |
+| `SESSION_IDLE_HOURS`                | Settings > Authentication                                      |
 | `STORAGE_PRESIGN_EXPIRES_SECONDS`   | Nowhere. abinest does not use presigned URLs.           |
 | `STORAGE_ENABLED`                   | Nowhere. Storage is always on; `STORAGE_DRIVER` chooses the backend. |
 | `STORAGE_PUBLIC_URL`                | Nowhere. abinest does not create public file links.     |
