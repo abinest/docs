@@ -129,6 +129,8 @@ If you restrict them and later roll back to 0.1, **the restrictions no longer ap
 1. Back up the database. Migrations run automatically and a rollback to an older image does not undo them. Back up uploaded files at the same time: the `api-data` volume with the `fs` driver, or the bucket with `s3`.
 2. Read the release notes for every version between yours and the target.
 3. Check your plugins. Each plugin declares which API and SDK versions it supports. After the upgrade, a plugin whose range no longer matches is not started. Look for a newer release of it first.
+4. Decide about password expiry when you upgrade to 0.2. Passwords expire 90 days after the upgrade by default, so everyone who has not changed theirs by then must do so on the same day. See [Passwords and email addresses](#passwords-and-email-addresses).
+5. Know that the upgrade to 0.2 marks every existing user as verified, so nobody is asked for a code, even if you turn [email verification](/self-hosting/features/email-verification) on afterwards.
 
 ## Docker Compose
 

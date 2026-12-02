@@ -30,7 +30,7 @@ In-app notifications are always on and need nothing besides PostgreSQL. File sto
 | Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                                    | `REDIS_URL`                                        |
 | [Voice calls](/self-hosting/features/calls) | All three `LIVEKIT_*` variables                    | A LiveKit server, HTTPS, TCP `7881` and UDP `7882` |
 
-See [Environment variables](/reference/environment-variables) and [System settings](/self-hosting/system-settings) for every setting.
+See [Environment variables](/reference/environment-variables) and [System settings](/self-hosting/system-settings) for every setting, and [Email verification and password reset](/self-hosting/features/email-verification) for the two features that send a code.
 
 ## Notification delivery
 
