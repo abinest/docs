@@ -4,7 +4,7 @@ People can call each other from a private room. Voice calls are **off by default
 
 ## What people get
 
-- 1:1 audio calls from a [private room](/guide/concepts#voice-calls), with [camera video](#camera) and [screen sharing](#screen-sharing). There are no group calls or recording.
+- 1:1 audio calls from a [private room](/guide/concepts#voice-calls), with [camera video](#camera), [screen sharing](#screen-sharing) and [noise suppression](#noise-suppression). There are no group calls or recording.
 - Nothing is recorded or stored from the audio, the video or a shared screen. The room keeps a record of each call: who called, how it ended and how long it lasted.
 
 How calls behave for people is described in [Concepts](/guide/concepts#voice-calls).
@@ -73,6 +73,18 @@ To stop new calls without changing the deployment, an administrator switches off
 Nobody can start a new call while it is off. Calls that are already ringing or in progress are not ended: they can be answered, declined, reconnected and hung up as usual. Keep LiveKit running and the variables set until they have ended.
 
 Removing the variables also turns calls off, but it needs a restart and cuts the API off from calls in progress.
+
+## Noise suppression
+
+Background noise such as fans, hum and keyboard sounds is removed from each person's microphone, in that person's own browser. It is on by default and there is nothing to configure: it needs no extra service, port or variable, and your servers do no audio processing. The browser downloads the model, about 150 KB, from abinest when a call uses it.
+
+Each person changes it for themselves with the audio settings button on the call screen:
+
+- **Noise suppression** replaces the browser's own noise suppression and voice isolation. Echo cancellation and automatic gain control stay on.
+- **Noise gate** silences the microphone between words. It is off by default and works only while noise suppression is on.
+- **Gate sensitivity** is Auto by default. In Manual, the person sets the threshold on a bar that shows their voice level.
+
+The choices are stored in the browser, not in abinest, so they do not follow the account to another device. If a browser cannot run the processing, the call continues with the browser's own filters, and the audio settings say that noise suppression is not supported.
 
 ## Camera
 
@@ -165,6 +177,8 @@ Remember HTTPS: from another machine, abinest must be opened over `https://` for
 | "Allow microphone access" error | The browser denied the microphone, or the panel is not on HTTPS or `localhost`. |
 | "Your camera couldn't be turned on" error | The browser denied the camera, there is no camera or another app is using it, the panel is not on HTTPS or `localhost`, or the call started before abinest was upgraded. |
 | No camera button on the call screen | The call is not answered yet. |
+| "Noise suppression isn't supported in this browser" in the audio settings | The browser could not start or run the processing. The call continues with the browser's own filters, and the next call tries again. |
+| The start or end of words is cut off | The noise gate may be the cause. Turn it off, or choose Manual and move the handle to the left. |
 | No share button on the call screen | The call is not answered yet, or the browser cannot capture the screen. See [browser support](#browser-support). |
 | On macOS, sharing does not start and no error appears | Allow the browser under **System Settings > Privacy & Security > Screen & System Audio Recording**, then restart the browser. |
 | The call connects but nobody hears anything, or the audio fails to connect | UDP `7882` and TCP `7881` are blocked, or LiveKit advertises an address browsers cannot reach. See [Testing on one machine or a LAN](#testing-on-one-machine-or-a-lan). |
