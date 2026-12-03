@@ -13,7 +13,7 @@ abinest runs as one container, the `api` service, which also serves the panel, n
 | SMTP       | No       | Mail, and the email notification channel.                                    |
 | LiveKit    | No       | The media server for voice calls. Needs HTTPS and open media ports.          |
 
-The browser talks only to this service, with one exception. With [voice calls](/self-hosting/features/calls), call setup goes through the application under `/livekit/`, but call audio goes straight from the browser to LiveKit on TCP `7881` or UDP `7882`.
+The browser talks only to this service, with one exception. With [voice calls](/self-hosting/features/calls), call setup goes through the application under `/livekit/`, but call audio and shared screens go straight from the browser to LiveKit on TCP `7881` or UDP `7882`.
 
 ## Features and what they need
 
