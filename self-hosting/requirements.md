@@ -13,7 +13,7 @@ abinest runs as one container, the `api` service, which also serves the panel, n
 | SMTP       | No       | Mail, and the email notification channel.                                    |
 | LiveKit    | No       | The media server for voice calls. Needs HTTPS and open media ports.          |
 
-The browser talks only to this service, with one exception. With [voice calls](/self-hosting/features/calls), call setup goes through the application under `/livekit/`, but call audio and shared screens go straight from the browser to LiveKit on TCP `7881` or UDP `7882`.
+The browser talks only to this service, with one exception. With [voice calls](/self-hosting/features/calls), call setup goes through the application under `/livekit/`, but call audio, video and shared screens go straight from the browser to LiveKit on TCP `7881` or UDP `7882`.
 
 ## Features and what they need
 
@@ -48,7 +48,7 @@ Use Redis in production if you rely on notification email. Without it, mentionin
 
 - Docker Engine with Compose v2 for a [single host](/self-hosting/docker-compose), or a Docker Swarm for the [Swarm stack](/self-hosting/docker-swarm).
 - Enough memory for the limit the Swarm stack ships with: 512 MB for the `api` service. Treat it as a starting point, since every installed plugin runs in its own worker thread inside that process, and the API holds each [file upload](/self-hosting/system-settings#large-files) in memory until it has stored it.
-- A way to terminate TLS in front of abinest, such as a reverse proxy or your platform's ingress. It must forward WebSocket upgrades to port `3000`. Voice calls require TLS: browsers allow the microphone only over HTTPS or on `localhost`.
+- A way to terminate TLS in front of abinest, such as a reverse proxy or your platform's ingress. It must forward WebSocket upgrades to port `3000`. Voice calls require TLS: browsers allow the microphone and camera only over HTTPS or on `localhost`.
 - For voice calls, TCP `7881` and UDP `7882` open to your users.
 
 ## Upload size and your reverse proxy

@@ -64,7 +64,7 @@ docker compose --profile redis --profile minio --profile mail up -d
 
 Mailpit is meant for trying things out: it accepts every message and shows it in a web page on port `8025`, and sends nothing. Point the mail settings at a real SMTP server for production.
 
-The `calls` profile is the only one that publishes ports besides abinest and Mailpit: LiveKit's media ports must be reachable by your users, because call audio and shared screens go straight to LiveKit. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
+The `calls` profile is the only one that publishes ports besides abinest and Mailpit: LiveKit's media ports must be reachable by your users, because call audio, video and shared screens go straight to LiveKit. Read [Voice calls](/self-hosting/features/calls) before you turn it on.
 
 ## Large uploads
 
