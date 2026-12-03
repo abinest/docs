@@ -4,8 +4,8 @@ People can call each other from a private room. Voice calls are **off by default
 
 ## What people get
 
-- 1:1 audio calls from a [private room](/guide/concepts#voice-calls), with [screen sharing](#screen-sharing). There are no group calls, camera video or recording.
-- Nothing is recorded or stored from the audio or a shared screen. The room keeps a record of each call: who called, how it ended and how long it lasted.
+- 1:1 audio calls from a [private room](/guide/concepts#voice-calls), with [camera video](#camera) and [screen sharing](#screen-sharing). There are no group calls or recording.
+- Nothing is recorded or stored from the audio, the video or a shared screen. The room keeps a record of each call: who called, how it ended and how long it lasted.
 
 How calls behave for people is described in [Concepts](/guide/concepts#voice-calls).
 
@@ -14,15 +14,15 @@ How calls behave for people is described in [Concepts](/guide/concepts#voice-cal
 ```
 browser ── https/wss ──▶ api                          ringing, accept, hang up
 browser ── wss /livekit/ ──▶ api ──▶ livekit:7880     call setup
-browser ── UDP 7882 or TCP 7881 ──▶ livekit           audio and shared screens
+browser ── UDP 7882 or TCP 7881 ──▶ livekit           audio, video and shared screens
 livekit ── webhook ──▶ api                            who left the call
 ```
 
-Audio and shared screens go **straight from the browser to LiveKit**. They pass through neither abinest nor your reverse proxy, so LiveKit's media ports must be reachable from your users.
+Audio, video and shared screens go **straight from the browser to LiveKit**. They pass through neither abinest nor your reverse proxy, so LiveKit's media ports must be reachable from your users.
 
 ## Before you start
 
-- **HTTPS.** Browsers allow the microphone and screen capture only on `https://`, or on `http://localhost`. An instance opened over plain HTTP on any other address cannot make calls.
+- **HTTPS.** Browsers allow the microphone, the camera and screen capture only on `https://`, or on `http://localhost`. An instance opened over plain HTTP on any other address cannot make calls.
 - **Open ports** on the host that runs LiveKit: TCP `7881` and UDP `7882`.
 - **A reachable address.** LiveKit tells browsers where to send audio. By default it uses the host's public IP.
 - **`livekit.yaml`**, downloaded next to your Compose or stack file.
@@ -73,6 +73,23 @@ To stop new calls without changing the deployment, an administrator switches off
 Nobody can start a new call while it is off. Calls that are already ringing or in progress are not ended: they can be answered, declined, reconnected and hung up as usual. Keep LiveKit running and the variables set until they have ended.
 
 Removing the variables also turns calls off, but it needs a restart and cuts the API off from calls in progress.
+
+## Camera
+
+Either person can turn their camera on and off once a call is answered. It is off when every call starts, and the browser asks for permission the first time it is turned on. There is nothing to configure and no separate switch: video uses the same LiveKit server and the same [media ports](#before-you-start) as the audio.
+
+A call that is already running while you upgrade abinest cannot turn the camera on. The next call can.
+
+### Camera bandwidth
+
+Camera video needs far more bandwidth than voice. For each person with the camera on:
+
+| Direction | At most |
+| --- | --- |
+| From that person to LiveKit | About 2.3 Mbit/s: three qualities of the same picture |
+| From LiveKit to the other person | About 1.7 Mbit/s |
+
+When both people have the camera on, the traffic doubles. A [shared screen](#bandwidth) comes on top. Check the network capacity of the host that runs LiveKit, and what your provider charges for traffic.
 
 ## Screen sharing
 
@@ -146,6 +163,8 @@ Remember HTTPS: from another machine, abinest must be opened over `https://` for
 | No call button in a private room | The three variables are not set on the `api` service, the API was not restarted after setting them, or **Allow voice calls** is off under [Settings > General](/self-hosting/system-settings#voice-calls). The button also appears only in private rooms. |
 | The API does not start and names `LIVEKIT_*` variables | Only some of the three are set. Set them all, or remove them all. |
 | "Allow microphone access" error | The browser denied the microphone, or the panel is not on HTTPS or `localhost`. |
+| "Your camera couldn't be turned on" error | The browser denied the camera, there is no camera or another app is using it, the panel is not on HTTPS or `localhost`, or the call started before abinest was upgraded. |
+| No camera button on the call screen | The call is not answered yet. |
 | No share button on the call screen | The call is not answered yet, or the browser cannot capture the screen. See [browser support](#browser-support). |
 | On macOS, sharing does not start and no error appears | Allow the browser under **System Settings > Privacy & Security > Screen & System Audio Recording**, then restart the browser. |
 | The call connects but nobody hears anything, or the audio fails to connect | UDP `7882` and TCP `7881` are blocked, or LiveKit advertises an address browsers cannot reach. See [Testing on one machine or a LAN](#testing-on-one-machine-or-a-lan). |

@@ -10,7 +10,7 @@ You run it on your own infrastructure, with your own database, file storage and 
 - Access control. By default anyone who can reach your instance can sign up. An administrator can [close sign-up, allow only certain email domains or require an invitation](/self-hosting/system-settings#access), in which case a join link is the only way to get a new account.
 - Rooms. Announcement rooms for posts with threaded replies, chat rooms for conversation, and private and group rooms between people.
 - Messages. Limited markdown, `@mentions`, quoted replies and file attachments.
-- Voice calls. 1:1 audio calls with screen sharing from a private room, with your own media server. Off by default.
+- Voice calls. 1:1 audio calls with camera video and screen sharing from a private room, with your own media server. Off by default.
 - Notifications. An in-app inbox, with optional email.
 - Live updates. New messages, read state and who is online arrive without reloading.
 - Search. One search box across people, messages, rooms and files.
