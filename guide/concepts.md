@@ -134,7 +134,9 @@ Profile photos have their own fixed rules, whatever the upload limits are: a JPE
 
 ## Voice calls
 
-When voice calls are [set up](/self-hosting/features/calls) and not [switched off](/self-hosting/features/calls#turning-calls-off), two people can talk from their **private room** with the call button in its header. Calls are 1:1 and start with audio. Camera video and screen sharing can be added during a call. Switching them off blocks new calls only: a call that is already ringing or in progress can finish.
+When voice calls are [set up](/self-hosting/features/calls) and not [switched off](/self-hosting/features/calls#turning-calls-off), two people can talk from their **private room**, and the participants of a **group** can talk together, with the call button in the room header. Calls start with audio. Camera video and screen sharing can be added during a call. Switching them off blocks new calls only: a call that is already ringing or in progress can finish.
+
+The points below describe a call between two people. [Group calls](#group-calls) lists what differs in a group.
 
 - **Ringing.** Every open tab and device of the person called rings. The caller sees "Calling…" until the call is answered or declined, or for 30 seconds. That is the same whether the other person is offline, invisible, busy or set to do not disturb, so a call reveals nothing about their availability. A declined call is shown as declined.
 - **Answering.** The incoming call appears in a corner of the screen without blocking the page. The first tab or device that answers takes the call, and the others stop ringing. With do not disturb, it appears without sound. Muting a room does not affect calls.
@@ -147,6 +149,18 @@ When voice calls are [set up](/self-hosting/features/calls) and not [switched of
 - **History.** Each call leaves an entry in the room with its outcome and, if it was answered, its length. A call nobody answered, or that the caller cancelled, also sends a notification to the person called. A call makes a hidden private room visible again.
 
 Browsers may block the ringtone until you have clicked somewhere in the panel; the call still appears.
+
+### Group calls
+
+Any participant of a [group](#group-chats) can start a call there. What differs from a call between two people:
+
+- **Ringing.** Everyone else in the group is rung, and several people can answer. Someone who has not answered keeps ringing until the 30 seconds are over, even while others are already talking. If nobody answers, the call ends after those 30 seconds, and if everyone declines it ends at once.
+- **Joining.** While a call is live, anyone in the group can join it with **Join** in the group's header: after missing or declining the ring, after leaving, or after being added to the group during the call. People added during the call are not rung. The group is marked in the sidebar while the call lasts. You can be in one call at a time, so Join is not available while you are in another.
+- **Leaving.** Hanging up, reloading or closing the tab takes only you out of the call. After you leave, the call screen offers **Rejoin** while the call goes on. The call ends when the last person leaves.
+- **Leaving the group.** Leaving or being removed from the group also takes you out of its call and disconnects your audio, camera and shared screen.
+- **During the call.** The call is shown under the group's name, and everyone in it has a tile.
+- **Screen sharing.** One person shares at a time. Starting a share while someone else is sharing asks you to confirm and names them. Their share stops once yours starts, and their call screen says why.
+- **History and notifications.** The call leaves one entry in the group, which reads the same for everyone: who started it, and its length or outcome. Everyone whose ring went unanswered gets a missed call notification that names the group, even if others answered. Declining creates none.
 
 ## Notifications
 
