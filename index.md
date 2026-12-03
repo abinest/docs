@@ -6,7 +6,7 @@ hero:
   text: Self-hosted project workspace
   image:
     src: /hero.svg
-    alt: A project containing members, workspaces and rooms
+    alt: A honeycomb of green hexagonal cells, with a few loose cells scattered beside it
   tagline: Projects, members, chat and notifications, extended with plugins. Run it on your own infrastructure.
   actions:
     - theme: brand
