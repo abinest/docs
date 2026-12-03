@@ -134,11 +134,12 @@ Profile photos have their own fixed rules, whatever the upload limits are: a JPE
 
 ## Voice calls
 
-When voice calls are [set up](/self-hosting/features/calls) and not [switched off](/self-hosting/features/calls#turning-calls-off), two people can talk from their **private room** with the call button in its header. Calls are 1:1 and audio only. Switching them off blocks new calls only: a call that is already ringing or in progress can finish.
+When voice calls are [set up](/self-hosting/features/calls) and not [switched off](/self-hosting/features/calls#turning-calls-off), two people can talk from their **private room** with the call button in its header. Calls are 1:1 audio with screen sharing, and there is no camera video. Switching them off blocks new calls only: a call that is already ringing or in progress can finish.
 
 - **Ringing.** Every open tab and device of the person called rings. The caller sees "Calling…" until the call is answered or declined, or for 30 seconds. That is the same whether the other person is offline, invisible, busy or set to do not disturb, so a call reveals nothing about their availability. A declined call is shown as declined.
 - **Answering.** The incoming call appears in a corner of the screen without blocking the page. The first tab or device that answers takes the call, and the others stop ringing. With do not disturb, it appears without sound. Muting a room does not affect calls.
 - **During a call.** The call stays visible while you move around the panel, with buttons to mute your microphone and hang up. Audio belongs to the one tab that answered or started the call.
+- **Screen sharing.** Once the call is answered, either person can share their screen from the call screen, and both can share at the same time. The other person sees the whole screen, and can show it full screen where the browser supports that. The person sharing sees a status, not a preview. Elsewhere in the panel, the call shows who is sharing. A shared browser tab can include its sound, and muting affects only your microphone. See [browser support](/self-hosting/features/calls#browser-support).
 - **A second call.** If someone calls while you are talking, you can decline it or end the current call and answer. If the call rings on another of your devices, that device offers the same.
 - **Leaving the page.** Reloading or closing the tab that holds a call ends the call. Most browsers ask you to confirm first; some mobile browsers do not.
 - **History.** Each call leaves an entry in the room with its outcome and, if it was answered, its length. A call nobody answered, or that the caller cancelled, also sends a notification to the person called. A call makes a hidden private room visible again.
