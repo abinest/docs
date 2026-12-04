@@ -69,11 +69,11 @@ This is on the **General** tab, under **Voice calls**.
 
 | Setting           | Default | Description                                                                  |
 | ----------------- | ------- | ---------------------------------------------------------------------------- |
-| Allow voice calls | on      | Lets people start [voice calls](/self-hosting/features/calls) in private rooms. |
+| Allow voice calls | on      | Lets people start [voice calls](/self-hosting/features/calls) in private rooms and groups. |
 
 Calls work only when LiveKit is configured **and** this switch is on. Without the [`LIVEKIT_*` variables](/self-hosting/features/calls#variables), the switch is disabled and the page says that voice calls are not set up on this server.
 
-Turning it off blocks **new** calls only. A call that is already ringing can still be answered or declined, and a call in progress keeps working until someone hangs up, even if its connection has to reconnect. Leave LiveKit running until those calls have ended.
+Turning it off blocks **new** calls only. A call that is already ringing can still be answered or declined, and a call in progress keeps working until it ends, even if its connection has to reconnect. A group call in progress can still be joined. Leave LiveKit running until those calls have ended.
 
 An open panel picks up the change when you return to its window. Until then it may still show the call button; using it shows a message that voice calls are turned off.
 
