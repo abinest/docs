@@ -99,9 +99,9 @@ Camera video needs far more bandwidth than voice. For each person with the camer
 | Direction | At most |
 | --- | --- |
 | From that person to LiveKit | About 2.3 Mbit/s: three qualities of the same picture |
-| From LiveKit to each other person | About 1.7 Mbit/s |
+| From LiveKit to each viewer | About 1.7 Mbit/s |
 
-These figures are for one camera. LiveKit sends it to every other person in the call, so traffic grows with both the number of cameras and the number of people. In a 1:1 call with both cameras on, it doubles. A [shared screen](#bandwidth) comes on top. Check the network capacity of the host that runs LiveKit, and what your provider charges for traffic.
+These figures are for one camera. A viewer is someone who has that person's tile on their call screen: LiveKit does not send the video to people looking at another page of a large call, or elsewhere in abinest. Traffic grows with both the number of cameras and the number of viewers. In a 1:1 call with both cameras on and both call screens open, it doubles. A [shared screen](#bandwidth) comes on top. Check the network capacity of the host that runs LiveKit, and what your provider charges for traffic.
 
 ## Screen sharing
 
