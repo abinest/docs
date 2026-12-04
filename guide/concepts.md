@@ -164,7 +164,12 @@ Any participant of a [group](#group-chats) can start a call there. What differs 
 
 ## Notifications
 
-Each user has an in-app inbox, shown as a bell in the panel. It separates unread from read and updates live. A separate control collects mentions and links to the message.
+Each user has an in-app inbox. In the panel, a rail at the left edge of the sidebar switches between **Directory**, **Mentions** and **Notifications**, and shows an unread count on the last two. The panel remembers the view you chose on that device.
+
+- **Notifications** separates unread from read.
+- **Mentions** lists the messages that mention you, read and unread together. Selecting one opens the message and keeps the list in place.
+
+Both update without a reload.
 
 Notifications are created when:
 
