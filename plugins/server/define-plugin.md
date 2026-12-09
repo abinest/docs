@@ -113,6 +113,10 @@ The plugin does not have to be a member of the room. The message goes out to the
 
 `app.embeds` lets a plugin put an interactive card inside a member's message. See [Embeds](/plugins/server/embeds).
 
+## Realtime events
+
+`app.realtime` lets a plugin push live events to the people viewing one of its own plugin rooms. See [Realtime events](/plugins/server/realtime).
+
 ## Storage
 
 For a plugin with `storage: true`, `app.db` is scoped to the plugin's schema:
