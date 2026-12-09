@@ -107,6 +107,7 @@ export default defineConfig({
             { text: 'definePlugin', link: '/plugins/server/define-plugin' },
             { text: 'Routes', link: '/plugins/server/routes' },
             { text: 'Embeds', link: '/plugins/server/embeds' },
+            { text: 'Realtime events', link: '/plugins/server/realtime' },
           ],
         },
         {
@@ -115,6 +116,7 @@ export default defineConfig({
             { text: 'Composer actions', link: '/plugins/panel/composer-actions' },
             { text: 'Embed renderers', link: '/plugins/panel/embeds' },
             { text: 'Room renderers', link: '/plugins/panel/rooms' },
+            { text: 'Realtime events', link: '/plugins/panel/realtime' },
             { text: 'Translations', link: '/plugins/panel/i18n' },
           ],
         },
