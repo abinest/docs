@@ -11,6 +11,7 @@ A plugin extends an abinest instance without changing abinest itself. It can add
 | Send messages    | Post into chat and group rooms as the plugin's own account (its **persona**).                                    |
 | Store data       | Own a private Postgres schema with its own Prisma migrations.                                                    |
 | Panel interface  | Render Vue components into named places in the panel, such as the header of a room.                              |
+| Room types       | Add a [kind of room](/plugins/panel/rooms) to workspaces, drawn entirely by your panel entry.                    |
 
 A plugin cannot mount routes outside its own prefix, and it cannot read or write the abinest tables.
 

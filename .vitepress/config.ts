@@ -114,6 +114,7 @@ export default defineConfig({
           items: [
             { text: 'Composer actions', link: '/plugins/panel/composer-actions' },
             { text: 'Embed renderers', link: '/plugins/panel/embeds' },
+            { text: 'Room renderers', link: '/plugins/panel/rooms' },
             { text: 'Translations', link: '/plugins/panel/i18n' },
           ],
         },

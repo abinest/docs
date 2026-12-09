@@ -51,6 +51,18 @@ If the registry cannot be reached, the page says so and still lists installed pl
 
 The panel loads plugin screens once per page load. After you install or update a plugin, the page asks you to reload it before the plugin's panel UI appears or changes.
 
+### Plugin rooms
+
+Some plugins add their own kind of room to workspaces. Project administrators create these rooms while the plugin is running.
+
+| The plugin is                  | Its rooms                                                              |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Running                        | Work normally.                                                         |
+| Enabled but failed to start    | Stay listed. Opening one says the plugin is currently unavailable.     |
+| Disabled or uninstalled        | Are hidden from the sidebar and search. Open pages change on reload.   |
+
+Disabling or uninstalling a plugin deletes none of its rooms. They return when the plugin is installed and enabled again. If you also deleted its database, they return empty.
+
 ### Using the API
 
 Signed in as an administrator, you can do the same through the API.

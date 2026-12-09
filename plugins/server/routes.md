@@ -33,7 +33,7 @@ The usual API rules apply to plugin routes: the `/api` prefix, version `1`, CSRF
 | `path`   | `string`                                     | none        | Path relative to the plugin prefix.           |
 | `auth`   | `"session"` or `"public"`                    | `"session"` | Who may call the route.                       |
 | `scope`  | `"room"` or `"embed"`                        | none        | Ask the host to check room access first. See [Scoped routes](#scoped-routes). |
-| `roomKinds` | list of room kinds                        | any         | Room kinds a scoped route accepts. Needs `scope`. |
+| `roomKinds` | list of room kinds                        | any         | Room kinds a scoped route accepts: `ANNOUNCEMENT`, `CHAT`, `PRIVATE`, `GROUP` and `PLUGIN`. Needs `scope`. |
 | `handle` | `(req) => unknown`                           | none        | Runs when the route is called. May be async.  |
 
 ### Path rules
@@ -64,7 +64,7 @@ Use the query string or the body for variable input. Registering the same method
 | `auth.user` | The signed-in user as `{ userId, email, role }`. `null` on a public route.                     |
 | `query`     | The parsed query string, typed `unknown`.                                                      |
 | `body`      | The parsed request body, typed `unknown`.                                                      |
-| `room`      | `{ id, kind, archived }` for a scoped route, otherwise `null`.                                 |
+| `room`      | `{ id, kind, archived, plugin }` for a scoped route, otherwise `null`. `plugin` is `{ id, type }` for a [plugin room](#plugin-rooms), otherwise `null`. |
 | `embed`     | `{ id, kind, ref }` for an `embed` route, otherwise `null`.                                    |
 
 `query` and `body` are not validated for you. Parse them yourself, for example with Zod:
@@ -130,6 +130,32 @@ A scoped route needs `auth: "session"`. The host answers before `handle` runs wh
 | The room is archived and the method is not `GET`          | `409` `ROOM_ARCHIVED`                 |
 
 `req.room` and `req.embed` then hold what the host resolved, so use them instead of the raw ids from the request.
+
+### Plugin rooms
+
+A room of kind `PLUGIN` belongs to a [room type](/plugins/server/define-plugin#room-types). The host checks that the caller can see it, but it does not limit your route to your own rooms: a route that accepts `PLUGIN` also receives other plugins' rooms. Check `req.room.plugin` when it matters.
+
+```ts
+app.routes.register({
+  method: "GET",
+  path: "/board",
+  scope: "room",
+  roomKinds: ["PLUGIN"],
+  handle: async (req) => {
+    const { id, plugin } = req.room!;
+    if (plugin?.id !== app.pluginId || plugin.type !== "board") {
+      throw new PluginHttpError(404, "NOT_A_BOARD");
+    }
+    return loadBoard(id);
+  },
+});
+```
+
+A room of a disabled or uninstalled plugin counts as one the caller cannot see.
+
+::: warning
+A `room` route without `roomKinds` also receives plugin rooms, which have no messages. If your route sends a message or creates an embed, set `roomKinds`, for example to `["CHAT", "GROUP"]`.
+:::
 
 ### Former group members
 
