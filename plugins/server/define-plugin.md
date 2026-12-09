@@ -41,11 +41,12 @@ export default definePlugin({
 | `db`             | `PluginDb`              | `url`, `schema` and `migrate`. See [Storage](#storage).                            |
 | `routes`         | `{ register(route) }`   | Add an HTTP route. See [Routes](/plugins/server/routes).                           |
 | `commands`       | `{ register(command) }` | Add a slash command.                                                               |
+| `rooms`          | `{ registerType(roomType) }` | Declare a kind of room your panel entry draws. See [Room types](#room-types). |
 | `messages`       | `{ send({ roomId, body }) }` | Send a message as the plugin's persona.                                       |
 
 ## Register during `start`
 
-Routes and commands must be registered while `start` runs. Registering afterwards fails.
+Routes, commands and room types must be registered while `start` runs. Registering afterwards fails.
 
 What you register is held back until `start` returns, then checked and committed all at once. If any one registration is invalid or conflicts with another, the whole `start` fails and none of them go live.
 
@@ -71,6 +72,22 @@ app.commands.register({
 | Failure          | If `handle` throws, the user's message stays.                                                           |
 
 The `cmd` argument holds `name`, `args` (the text after the command token, trimmed), `roomId`, `messageId` and `userId`. Tokens in `args`, such as `<mention:userId>`, are passed as they were saved.
+
+## Room types
+
+```ts
+app.rooms.registerType({ type: "board" });
+```
+
+A room type lets project administrators add rooms that your plugin draws. It needs `ui: true` in the manifest and a [room renderer](/plugins/panel/rooms) with the same `type`. It needs `engines.sdk` `^0.2.0`.
+
+| Rule   | Detail                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| `type` | Lowercase letters, digits and `-`, starting with a letter, at most 32 characters.                            |
+| Unique | Once per plugin. A repeated or invalid type fails `start`. Two plugins can use the same type.                |
+| Stable | Each room stores its type. If a release stops registering it, or its renderer, those rooms have nothing to show. |
+
+New rooms of a type can be created only while your plugin is running.
 
 ## Sending messages
 

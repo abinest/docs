@@ -28,7 +28,7 @@ export default definePanelPlugin({
 | `id`         | Lowercase letters, digits and single hyphens, starting with a letter, 1 to 64 characters. Unique in your plugin. |
 | `label`      | A key in your [catalog](/plugins/panel/i18n). It is the tooltip and the accessible name.              |
 | `icon`       | A component.                                                                                         |
-| `roomKinds`  | One or more of `CHAT` and `GROUP`. Other room kinds have no embeds.                                  |
+| `roomKinds`  | One or more of `CHAT` and `GROUP`. Other room kinds have no embeds, and [plugin rooms](/plugins/panel/rooms) have no composer. |
 | `onActivate` | Called when the member presses the button. May be async.                                             |
 
 A bad action, such as an unsupported room kind, a duplicate id or a missing handler, fails `setup` and none of your registrations are kept.

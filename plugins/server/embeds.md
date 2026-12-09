@@ -16,7 +16,7 @@ const { id } = await app.embeds.create({ roomId, kind: "poll", ref: "p_81" });
 | `kind`   | Lowercase letters, digits and hyphens, starting with a letter, 1 to 32 characters.   |
 | `ref`    | Your own id for the card, 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. |
 
-The call resolves with the host's embed `id`. It rejects, and stores nothing, when the room is missing, private, announcement or archived, when `kind` or `ref` breaks the rules, or when your plugin already has an embed with the same `kind` and `ref`. Two plugins can use the same `kind` and `ref`.
+The call resolves with the host's embed `id`. It rejects, and stores nothing, when the room is missing, private, announcement, a plugin room or archived, when `kind` or `ref` breaks the rules, or when your plugin already has an embed with the same `kind` and `ref`. Two plugins can use the same `kind` and `ref`.
 
 The host keeps only `pluginId`, `kind`, `ref` and the room. It has no data column, and it keeps the row when your plugin is uninstalled.
 

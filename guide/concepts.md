@@ -67,12 +67,15 @@ A project's conversations are organised in **workspaces**, and each workspace ho
 - Administrators can reorder workspaces and rooms, and **archive** a room. Archiving keeps the room's messages but nobody can post in it. A room can be restored later.
 - Members are notified when an administrator edits the directory.
 
-There are two kinds of room inside a project:
+There are three kinds of room inside a project:
 
 | Kind           | Used for                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------- |
 | `ANNOUNCEMENT` | Posts with a title and a body. People reply underneath, so each post is a thread.                 |
 | `CHAT`         | A running conversation of short messages. A message can quote an earlier one.                     |
+| `PLUGIN`       | A screen provided by a plugin, such as a board. It has no messages, mentions or calls.            |
+
+A plugin room can be created while its plugin is running. It follows the plugin: it is hidden while the plugin is disabled or uninstalled. See [Plugin rooms](/self-hosting/features/plugins#plugin-rooms).
 
 Two more kinds exist **outside projects**, between people:
 
@@ -199,4 +202,4 @@ Results never include anything you could not open yourself.
 
 ## Plugins
 
-Plugins add behaviour to an instance: HTTP routes, slash commands, messages sent by a plugin's own account, and interface elements in the panel. They are installed from a registry by an administrator and run in isolated worker threads. See [Plugins](/self-hosting/features/plugins).
+Plugins add behaviour to an instance: HTTP routes, slash commands, messages sent by a plugin's own account, interface elements in the panel, and kinds of room of their own. They are installed from a registry by an administrator and run in isolated worker threads. See [Plugins](/self-hosting/features/plugins).
