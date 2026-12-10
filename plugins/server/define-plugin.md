@@ -41,7 +41,9 @@ export default definePlugin({
 | `db`             | `PluginDb`              | `url`, `schema` and `migrate`. See [Storage](#storage).                            |
 | `routes`         | `{ register(route) }`   | Add an HTTP route. See [Routes](/plugins/server/routes).                           |
 | `commands`       | `{ register(command) }` | Add a slash command.                                                               |
-| `rooms`          | `{ registerType(roomType) }` | Declare a kind of room your panel entry draws. See [Room types](#room-types). |
+| `rooms`          | `{ registerType, get, participants }` | Declare a kind of room your panel entry draws, and look rooms up. See [Room types](#room-types) and [Host reads](/plugins/server/host-reads). |
+| `users`          | `{ get, search }`       | Look users up. See [Host reads](/plugins/server/host-reads). |
+| `projects`       | `{ get, members }`      | Look projects and their members up. See [Host reads](/plugins/server/host-reads). |
 | `messages`       | `{ send({ roomId, body }) }` | Send a message as the plugin's persona.                                       |
 
 ## Register during `start`

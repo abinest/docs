@@ -108,6 +108,7 @@ export default defineConfig({
             { text: 'Routes', link: '/plugins/server/routes' },
             { text: 'Embeds', link: '/plugins/server/embeds' },
             { text: 'Realtime events', link: '/plugins/server/realtime' },
+            { text: 'Host reads', link: '/plugins/server/host-reads' },
           ],
         },
         {
