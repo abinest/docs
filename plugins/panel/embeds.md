@@ -24,19 +24,42 @@ The component receives:
 | `roomId`   | `string`                          | The room the message is in.                                                |
 | `kind`     | `string`                          | The embed kind.                                                            |
 | `embedRef` | `string`                          | Your `ref` from `embeds.create`. It is not called `ref` because Vue reserves that name. |
-| `data`     | `Record<string, unknown> \| null` | The latest data you published. `null` until the first update arrives while the room is open. |
 
-Declare `data` as nullable, for example `data: { type: Object as PropType<Record<string, unknown> | null>, default: null }`. A component whose props do not accept `embedId: string` fails typechecking.
+A component whose props do not accept `embedId: string` fails typechecking.
 
-Load the card's real state from your own routes with the plugin `api`, and use `data` to learn that it changed:
+## Live updates
 
-```ts
-const poll = await api.get("/polls", { embedId: props.embedId });
+Load the card's state from your own routes with the plugin `api`, and open your server's [card channel](/plugins/server/embeds#live-updates) to learn that it changed:
+
+```vue
+<script setup lang="ts">
+import { usePluginContext } from "@abinest/plugin-sdk-panel";
+import { ref } from "vue";
+
+const props = defineProps<{ embedId: string; roomId: string; embedRef: string }>();
+const { api, realtime } = usePluginContext();
+
+const voterCount = ref(0);
+
+async function load() {
+  const poll = await api.get<{ voterCount: number }>("/polls", { embedId: props.embedId });
+  voterCount.value = poll.voterCount;
+}
+
+const cards = realtime.channel("cards", { roomId: props.roomId });
+cards.on("poll.updated", (data) => {
+  if (data.ref === props.embedRef) {
+    voterCount.value = Number(data.voterCount);
+  }
+});
+cards.onReconnect(() => load());
+void load();
+</script>
 ```
 
-Every copy of the same card in the open room gets each new `data`, and a new `data` updates the component in place instead of mounting it again.
+All cards in the room share one subscription, and the handle is released when the card unmounts. Every copy of the same card receives each event. See [Realtime events](/plugins/panel/realtime) for the handle and its statuses.
 
-Your renderer can also be shown to someone who has left the group. Your `GET` routes work for them, other methods fail with `409` `ROOM_LEFT`, and no live `data` arrives. The renderer is not told that the viewer has left, so handle that error where you handle a failed action. See [Former group members](/plugins/server/routes#former-group-members).
+Your renderer can also be shown to someone who has left the group. Your `GET` routes work for them, other methods fail with `409` `ROOM_LEFT`, and their channel is `denied`, so no live updates arrive. The renderer is not told that the viewer has left, so handle that error where you handle a failed action. See [Former group members](/plugins/server/routes#former-group-members).
 
 ## When a card cannot be drawn
 

@@ -60,7 +60,7 @@ Components registered for the `room.header.actions` slot, by your plugin or any 
 
 ## Your data
 
-A plugin room has no messages, composer, mentions, threads or calls. Keep what the room shows in your own [storage](/plugins/server/define-plugin#storage), keyed by `roomId`, and load it through [routes with `scope: "room"`](/plugins/server/routes#plugin-rooms) so the host checks who may see it. The host sends no live updates to a room body.
+A plugin room has no messages, composer, mentions, threads or calls. Keep what the room shows in your own [storage](/plugins/server/define-plugin#storage), keyed by `roomId`, and load it through [routes with `scope: "room"`](/plugins/server/routes#plugin-rooms) so the host checks who may see it. The host sends no live updates to a room body; push your own over a [realtime channel](/plugins/panel/realtime).
 
 In an archived room, hide the controls that change data. Scoped routes already refuse anything but `GET` there.
 

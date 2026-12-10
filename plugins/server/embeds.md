@@ -28,27 +28,31 @@ When a message is created or edited, a plugin token must point at an embed that 
 
 Messages come back with an `embeds` list of `{ id, pluginId, kind, ref }` for every card they hold, so a client can draw each one.
 
-## Publishing live data
+## Live updates
+
+Register a [room-scoped channel](/plugins/server/realtime) for your cards during `start`, and publish to the card's room when something changes:
 
 ```ts
-await app.embeds.publish("poll", "p_81", { voterCount: 3 });
+app.realtime.registerChannel({ name: "cards", scope: "room", roomKinds: ["CHAT", "GROUP"] });
+
+await app.realtime.publish({
+  channel: "cards",
+  roomId,
+  event: "poll.updated",
+  data: { ref: "p_81", voterCount: 3 },
+});
 ```
 
-Everyone who has the embed's room open receives the new `data` and the panel passes it to your renderer. See [Embed renderers](/plugins/panel/embeds).
+All cards of a room share this channel, so put your `ref` in `data` and let each card pick its own events. `publish` needs the `roomId`: keep it next to your `ref` when you create the embed.
 
-| Rule                                                                                                   |
-| ------------------------------------------------------------------------------------------------------ |
-| `data` is a JSON object of at most 4096 bytes once serialized.                                         |
-| The call rejects when your plugin has no embed with that `kind` and `ref`.                             |
-| The host does not store `data`. A viewer who opens the room later gets `null` until you publish again. |
-| Publishing does not change any message and does not touch unread counts.                               |
+Everyone who has such a card on screen receives the event. The panel side is described under [Embed renderers](/plugins/panel/embeds#live-updates).
 
 ::: warning
-`data` reaches every member who has the room open. Do not put anything in it that a member should not see, such as hidden counts or who voted for what.
+`data` reaches every member who can see the room. Do not put anything in it that a member should not see, such as hidden counts or who voted for what.
 :::
 
 ## Embed routes
 
 Give a route `scope: "embed"` to have the host resolve the embed and check that the caller can see its room. See [Scoped routes](/plugins/server/routes#scoped-routes).
 
-Someone who has left a group can still call your `GET` embed routes for cards in their history, but no other method. Keep reads and writes on separate methods. See [Former group members](/plugins/server/routes#former-group-members). They do not receive published `data`.
+Someone who has left a group can still call your `GET` embed routes for cards in their history, but no other method. Keep reads and writes on separate methods. See [Former group members](/plugins/server/routes#former-group-members). Their subscription to a card channel is denied, so they receive no live updates.
