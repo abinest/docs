@@ -61,6 +61,40 @@ All cards in the room share one subscription, and the handle is released when th
 
 Your renderer can also be shown to someone who has left the group. Your `GET` routes work for them, other methods fail with `409` `ROOM_LEFT`, and their channel is `denied`, so no live updates arrive. The renderer is not told that the viewer has left, so handle that error where you handle a failed action. See [Former group members](/plugins/server/routes#former-group-members).
 
+## Opening a plugin room from a card
+
+A card can take the member to the item it shows in one of your [plugin rooms](/plugins/panel/rooms). The card's `roomId` is the room of the message, so have your server return the id of the room that holds the item:
+
+```vue
+<script setup lang="ts">
+import { usePluginContext } from "@abinest/plugin-sdk-panel";
+import { ref } from "vue";
+
+const props = defineProps<{ embedId: string; roomId: string; embedRef: string }>();
+const { api, navigation } = usePluginContext();
+
+const issue = ref<{ id: string; boardRoomId: string }>();
+
+async function load() {
+  issue.value = await api.get("/issues", { embedId: props.embedId });
+}
+
+function open() {
+  if (issue.value) {
+    navigation.openRoom(issue.value.boardRoomId, { query: { issue: issue.value.id } });
+  }
+}
+
+void load();
+</script>
+
+<template>
+  <button type="button" :disabled="!issue" @click="open">Open issue</button>
+</template>
+```
+
+The board room then gets `{ issue: "..." }` in its [`query` prop](/plugins/panel/rooms#linking-inside-a-room).
+
 ## When a card cannot be drawn
 
 The panel shows an inert chip with the kind in brackets, for example `[poll]`, when your plugin is disabled or has no panel entry, when no renderer matches, or when your component throws. The error is logged and other cards are not affected. Previews such as quotes and thread rows show the same label.

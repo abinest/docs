@@ -53,10 +53,69 @@ A renderer only applies to rooms of the plugin that registered it, so two plugin
 | `roomId`   | `string`  | The room being shown.             |
 | `roomType` | `string`  | Your room type.                   |
 | `archived` | `boolean` | `true` when the room is archived. |
+| `query`    | `PanelRoomQuery` | The [query of the room URL](#linking-inside-a-room), as a read-only record of strings. |
 
-A component whose props do not accept `roomId: string` fails typechecking. When the member switches to another room, your component is mounted again, so state from one room does not carry over to the next.
+A component whose props do not accept `roomId: string` fails typechecking. When the member switches to another room, your component is mounted again, so state from one room does not carry over to the next. A change to the query alone does not mount it again.
 
 Components registered for the `room.header.actions` slot, by your plugin or any other, also appear in the header, with `roomKind` set to `PLUGIN`.
+
+## Linking inside a room
+
+The URL query of your room belongs to your plugin, so `/rooms/<roomId>?issue=42` can open one issue on a board. Read it from the `query` prop and change it with `navigation.openRoom`:
+
+```vue
+<script setup lang="ts">
+import { type PanelRoomQuery, usePluginContext } from "@abinest/plugin-sdk-panel";
+import { computed } from "vue";
+
+const props = defineProps<{ roomId: string; query: PanelRoomQuery }>();
+const { navigation } = usePluginContext();
+
+const issueId = computed(() => props.query.issue);
+
+function openIssue(issue: string) {
+  navigation.openRoom(props.roomId, { query: { ...props.query, issue } });
+}
+
+function closeIssue() {
+  const { issue: _, ...query } = props.query;
+  navigation.openRoom(props.roomId, { query });
+}
+</script>
+```
+
+`issueId` is `undefined` when the URL has no `issue` key. Because it comes from the URL, the back button and a shared link restore it.
+
+### `openRoom`
+
+`navigation.openRoom(roomId, options?)` is part of the context from `usePluginContext()` and of the argument of a composer action's `onActivate`. The context passed to `setup` does not have it.
+
+| Option    | Default | Meaning                                                                     |
+| --------- | ------- | --------------------------------------------------------------------------- |
+| `query`   | `{}`    | The whole query of the room. It is not merged with the current one.          |
+| `replace` | `false` | Replace the current history entry instead of adding one.                    |
+
+It opens any room by id, including chat rooms and rooms of other plugins. Only plugin rooms read the query. A member who cannot see the room gets the usual "room not found" message.
+
+Add a history entry when the member selects something, so the back button returns from it. Use `replace: true` for values that change often, such as a filter while the member types.
+
+`openRoom` throws, and does not navigate, when `roomId` is empty or the query breaks the rules below.
+
+### Query rules
+
+| Rule   | Limit                                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| Keys   | Match `^[a-z][a-z0-9-]{0,31}$`: lowercase letters, digits and hyphens, starting with a letter.       |
+| Values | Strings of at most 256 characters.                                                                   |
+| Count  | At most 8 keys.                                                                                      |
+
+A URL that breaks these rules still opens. The `query` prop leaves out invalid keys, longer values, keys without a value (`?open`) and any valid key after the first 8, and a repeated key gives its first value. The panel does not rewrite the URL.
+
+### Treat values as untrusted
+
+Anyone who shares a link chooses its query. Do not assume that the value names something the member may see. Load it through a route with [`scope: "room"`](/plugins/server/routes#plugin-rooms) and check on the server that the item belongs to that room.
+
+Put ids in the query, not URLs. A link whose value contains `://` does not survive sign-in: a signed-out visitor lands on the dashboard instead.
 
 ## Your data
 

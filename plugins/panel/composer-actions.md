@@ -42,6 +42,7 @@ The button sits after the attach button on the composer's icon row, ordered by p
 | `roomId`, `roomKind`                      | The room of the composer.                                                                        |
 | `pluginId`, `version`, `api`, `t`, `locale` | The same context your components read. `api` is rooted at your plugin's routes.                |
 | `me()`, `avatarUrl(user, size)`           | The [signed-in user](/plugins/panel/current-user) and avatar URLs.                                |
+| `navigation.openRoom(roomId, options?)`   | Opens a room, optionally with a [query](/plugins/panel/rooms#openroom).                           |
 | `insert(embedId)`                         | Puts a card chip into the member's draft. Returns `false` when it did not.                        |
 | `signal`                                  | An `AbortSignal`. It aborts when the member switches rooms or the composer goes away.            |
 
