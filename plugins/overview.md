@@ -13,6 +13,7 @@ A plugin extends an abinest instance without changing abinest itself. It can add
 | Panel interface  | Render Vue components into named places in the panel, such as the header of a room.                              |
 | Room types       | Add a [kind of room](/plugins/panel/rooms) to workspaces, drawn entirely by your panel entry.                    |
 | Live updates     | Push events to the people viewing the plugin's own rooms with [`app.realtime.publish`](/plugins/server/realtime), and listen for them in the panel with [`realtime.on`](/plugins/panel/realtime). |
+| Host reads       | Look up users, projects, rooms and the people in them with [host reads](/plugins/server/host-reads). |
 
 A plugin cannot mount routes outside its own prefix, and it cannot read or write the abinest tables.
 

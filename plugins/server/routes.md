@@ -64,7 +64,7 @@ Use the query string or the body for variable input. Registering the same method
 | `auth.user` | The signed-in user as `{ userId, email, role }`. `null` on a public route.                     |
 | `query`     | The parsed query string, typed `unknown`.                                                      |
 | `body`      | The parsed request body, typed `unknown`.                                                      |
-| `room`      | `{ id, kind, archived, plugin }` for a scoped route, otherwise `null`. `plugin` is `{ id, type }` for a [plugin room](#plugin-rooms), otherwise `null`. |
+| `room`      | `{ id, kind, archived, projectId, plugin }` for a scoped route, otherwise `null`. `projectId` is `null` for a room that belongs to no project, such as a group. `plugin` is `{ id, type }` for a [plugin room](#plugin-rooms), otherwise `null`. |
 | `embed`     | `{ id, kind, ref }` for an `embed` route, otherwise `null`.                                    |
 
 `query` and `body` are not validated for you. Parse them yourself, for example with Zod:
