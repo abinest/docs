@@ -48,7 +48,7 @@ export default definePlugin({
 
 ## Register during `start`
 
-Routes, commands and room types must be registered while `start` runs. Registering afterwards fails.
+Routes, commands, room types and realtime channels must be registered while `start` runs. Registering afterwards fails.
 
 What you register is held back until `start` returns, then checked and committed all at once. If any one registration is invalid or conflicts with another, the whole `start` fails and none of them go live.
 
@@ -117,7 +117,7 @@ The plugin does not have to be a member of the room. The message goes out to the
 
 ## Realtime events
 
-`app.realtime` lets a plugin push live events to the people viewing one of its own plugin rooms. See [Realtime events](/plugins/server/realtime).
+`app.realtime` lets a plugin declare channels, decide who may subscribe and push live events to the subscribers. See [Realtime events](/plugins/server/realtime).
 
 ## Storage
 

@@ -1,6 +1,6 @@
 # Realtime events
 
-A component of your plugin can listen for the events your server publishes with [`app.realtime.publish`](/plugins/server/realtime) and update itself, for example the body of one of your plugin rooms.
+A component of your plugin opens a **channel** that your server [registered](/plugins/server/realtime) and receives the events published to it, for example to update a plugin room or an embed card.
 
 These APIs need `engines.sdk` `^0.2.0`.
 
@@ -8,45 +8,86 @@ The plugin context gives your components a `realtime` object. Read it with `useP
 
 ```ts
 const { realtime } = usePluginContext();
+const session = realtime.channel("session", { key: sessionId });
 ```
+
+## Opening a channel
+
+`channel(name, target)` returns a handle on one instance of a channel. `target` holds the `roomId` and `key` the channel [needs](/plugins/server/realtime#targets).
+
+| Member        | Meaning                                                  |
+| ------------- | -------------------------------------------------------- |
+| `status`      | A ref with the state of the subscription.                |
+| `on`          | Listens for an event.                                    |
+| `onReconnect` | Runs each time the server accepts the subscription.      |
+| `release`     | Stops this handle.                                       |
+
+A handle reaches only your own plugin's channels. Handles with the same name and target share one subscription, so twelve cards in a room can each open `channel("cards", { roomId })` and the panel subscribes once.
 
 ## Listening for an event
 
 ```ts
-const stop = realtime.on(roomId, "card.moved", (data) => {
-  moveCard(String(data.cardId), String(data.column));
+const stop = session.on("vote.cast", (data) => {
+  voterCount.value = Number(data.voterCount);
 });
 ```
 
-| Rule                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------- |
-| You receive only events your own plugin published. Events of other plugins never reach your handler.          |
-| `roomId` and `event` must both match. A handler for `card.moved` in room `r5` ignores everything else.        |
-| `data` is the object your server sent. Treat it as read-only.                                                  |
-| The panel subscribes only to the room that is open, so you receive nothing for other rooms.                    |
-| A handler that throws, or returns a promise that rejects, is logged. Other handlers still run.               |
-| The function `on` returns removes the listener. Calling it twice is safe.                                      |
+| Rule                                                                                            |
+| ----------------------------------------------------------------------------------------------- |
+| You receive only events published to this channel and target, with this event name.             |
+| `data` is the object your server sent. Treat it as read-only.                                   |
+| A handler that throws, or returns a promise that rejects, is logged. Other handlers still run. |
+| The function `on` returns removes the listener. A listener lasts at most as long as its handle. |
 
-When you call `on` while a Vue effect scope is active, such as in a component's `setup`, the listener is also removed when that scope is disposed, for example when the component unmounts. Called anywhere else, for example inside a watcher callback, it is not tied to a scope: keep the returned function and call it yourself.
+## Status
 
-## Loading the state again after a reconnect
+| `status`      | Meaning                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `joining`     | Waiting for the server, or the connection is down.                                            |
+| `joined`      | Subscribed. Events arrive.                                                                    |
+| `denied`      | The host or your `authorize` refused the subscription.                                        |
+| `unavailable` | Your plugin is not running or has no such channel, or it stopped while you were subscribed.   |
+| `kicked`      | Your server removed this user with `kick`.                                                    |
+| `closed`      | Your server ended the channel with `close`.                                                   |
+| `revoked`     | The user lost access to the room.                                                             |
 
-Events are not stored or replayed, so one sent while the connection was down is lost. Use `onReconnect` to load the state again.
+`denied`, `unavailable`, `kicked`, `closed` and `revoked` are final. The panel does not subscribe again by itself. To try again, release every handle of that channel and target, then open a new one.
+
+`status` is a ref. To use it in a template, give it a name of its own:
 
 ```ts
-const stop = realtime.onReconnect(roomId, () => load());
+const status = session.status;
 ```
 
-| Rule                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------- |
-| It runs after every successful connect, the first one included, once the panel has subscribed `roomId` again and the server has confirmed it. |
-| It runs only for the room that is open. It does not run when the server refuses the subscription, for example because the room is no longer visible to the member. |
-| A handler that throws or rejects is logged. It has no arguments.                                                          |
-| Scope handling and the returned function work as for `on`.                                                                |
+## Loading the state
+
+Events are not stored or replayed, so one sent while the connection was down is lost. Load the state from your own routes when the component opens, and again in `onReconnect`.
+
+```ts
+session.onReconnect(() => load());
+void load();
+```
+
+| Rule                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------- |
+| `onReconnect` runs every time the server accepts the subscription: the first time and after each reconnect.            |
+| It does not run when the subscription is refused. A refused viewer sees only what you loaded when the component opened. |
+| A handle opened on a channel that is already `joined` is not called for the past.                                      |
+| A handler that throws or rejects is logged. It has no arguments.                                                       |
+
+## Releasing a handle
+
+A handle opened while a Vue effect scope is active, such as in a component's `setup`, is released when that scope is disposed, for example when the component unmounts. Opened anywhere else, for example inside a watcher callback, it is not tied to a scope: call `release` yourself. When the last handle of a channel and target is released, the panel unsubscribes.
 
 ## Example
 
-A room component that loads its cards, applies moves as they arrive and loads again after a reconnect. The component receives new props when the member switches rooms, so the listeners follow `roomId` through a watcher and are removed when it changes.
+A room component that loads its cards, applies moves as they arrive and loads again after a reconnect. The component receives new props when the member switches rooms, so it opens the channel in a watcher and releases it when `roomId` changes.
+
+The server registers the channel for your plugin rooms:
+
+```ts
+app.realtime.registerChannel({ name: "board", scope: "room", roomKinds: ["PLUGIN"] });
+```
 
 ```vue
 <script setup lang="ts">
@@ -65,15 +106,16 @@ async function load(roomId: string) {
 watch(
   () => props.roomId,
   (roomId, _previous, onCleanup) => {
-    onCleanup(
-      realtime.on(roomId, "card.moved", (data) => {
-        const card = cards.value.find((item) => item.id === data.cardId);
-        if (card) {
-          card.column = String(data.column);
-        }
-      }),
-    );
-    onCleanup(realtime.onReconnect(roomId, () => load(roomId)));
+    const board = realtime.channel("board", { roomId });
+    onCleanup(() => board.release());
+
+    board.on("card.moved", (data) => {
+      const card = cards.value.find((item) => item.id === data.cardId);
+      if (card) {
+        card.column = String(data.column);
+      }
+    });
+    board.onReconnect(() => load(roomId));
     void load(roomId);
   },
   { immediate: true },
@@ -81,4 +123,4 @@ watch(
 </script>
 ```
 
-The load in the watcher and the one in `onReconnect` read the same route. Keep that route as the source of truth, and let events only avoid the extra request.
+The first load and the one in `onReconnect` read the same route. Keep that route as the source of truth, and let events only avoid the extra request.
