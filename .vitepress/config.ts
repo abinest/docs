@@ -117,6 +117,7 @@ export default defineConfig({
             { text: 'Composer actions', link: '/plugins/panel/composer-actions' },
             { text: 'Embed renderers', link: '/plugins/panel/embeds' },
             { text: 'Room renderers', link: '/plugins/panel/rooms' },
+            { text: 'Current user', link: '/plugins/panel/current-user' },
             { text: 'Realtime events', link: '/plugins/panel/realtime' },
             { text: 'Translations', link: '/plugins/panel/i18n' },
           ],
