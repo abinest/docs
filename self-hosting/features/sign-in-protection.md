@@ -19,6 +19,8 @@ Two more limits are fixed at **100 per hour** and cannot be changed:
 - Failed sign-ins for one account, from all addresses together.
 - Failed password changes by one person.
 
+Emailed codes have their own fixed limit of **10 attempts in 24 hours** per person, across all codes, counted separately for [email verification and password reset](/self-hosting/features/email-verification#codes).
+
 The ranges for failed sign-ins per account and for the block duration follow the [OWASP testing guide](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/03-Testing_for_Weak_Lock_Out_Mechanism).
 
 ## How the limits count
@@ -69,4 +71,4 @@ Changing [`APP_SECRET`](/reference/environment-variables#changing-app-secret) re
 
 ## API responses
 
-`POST /api/v1/auth/login`, `POST /api/v1/auth/register` and `POST /api/v1/auth/password/change` answer a refused request with `429`, the code `RATE_LIMITED` and a `Retry-After` header that holds the seconds to wait. A password reset can get the same response from the hashing limit.
+`POST /api/v1/auth/login`, `POST /api/v1/auth/register` and `POST /api/v1/auth/password/change` answer a refused request with `429`, the code `RATE_LIMITED` and a `Retry-After` header that holds the seconds to wait. `POST /api/v1/verification/email/confirm` and `POST /api/v1/auth/password/reset/confirm` answer the same way once the email code limit is reached. A password reset can get the same response from the hashing limit.

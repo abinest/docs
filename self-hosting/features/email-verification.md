@@ -34,6 +34,7 @@ A person who signed up from a project join link returns to that link once they h
 | Lifetime          | 15 minutes. A new code replaces the previous one.                                      |
 | Use               | Works once.                                                                            |
 | Wrong guesses     | After 5 attempts a code stops working, even when the right digits come next. Ask for a new code. |
+| Attempts per day  | 10 per person in 24 hours, across all codes, counted from the first attempt. Verification and password reset are counted separately. A new code does not give attempts back. After the 10th, every code is refused until the 24 hours end, even the right one. |
 | New code          | At most one every 60 seconds. This holds across several API instances.                 |
 | Storage           | Only a keyed hash is stored, tied to the person and to the purpose.                    |
 
@@ -58,10 +59,12 @@ The upgrade to 0.2 marks every existing user as verified, so nobody is asked for
 When mail is on, the sign-in page shows **Forgot password?**.
 
 1. The person enters their email. The panel answers the same way whether or not the address has an account, so it never tells anyone who is registered. A code is emailed only when the account exists.
-2. They enter the email, the code and a new password. The [password policy](/self-hosting/features/password-policy) applies, including the history rule. A password that breaks a rule does not use the code up, but it counts as one of the 5 attempts.
+2. They enter the email, the code and a new password. The [password policy](/self-hosting/features/password-policy) applies, including the history rule. A password that breaks a rule does not use the code up, but it counts as one of the 5 attempts and one of the 10 a day.
 3. On success the password changes, **every session of that person is signed out**, and their email counts as verified. They sign in again with the new password. A password that had expired is no longer expired.
 
 Plugin accounts never receive codes.
+
+The 10 attempts a day are counted per email address, also for an address without an account, so the answers do not tell who is registered. Anyone who knows an address can use them up and keep its owner from resetting the password for up to 24 hours. Signing in with the password still works.
 
 ## For API clients
 
@@ -81,6 +84,6 @@ Plugin accounts never receive codes.
 | `EMAIL_NOT_VERIFIED`               | 403    | A request from someone who must verify first.                                   |
 | `EMAIL_CODE_INVALID`               | 422    | The code is wrong, expired, used or locked. Reset gives the same answer for an unknown address. |
 | `EMAIL_VERIFICATION_NOT_REQUIRED`  | 409    | Someone who does not need to verify tried to.                                   |
-| `RATE_LIMITED`                     | 429    | A new verification code was asked for less than 60 seconds after the last one.  |
+| `RATE_LIMITED`                     | 429    | A new verification code was asked for less than 60 seconds after the last one, or the 10 code attempts of the last 24 hours are used up. The second case has a `Retry-After` header and also applies to an unknown address in a reset. |
 | `MAIL_DISABLED`                    | 422    | Mail is off.                                                                    |
 | `MAIL_SEND_FAILED`                 | 502    | The mail server refused the message.                                            |
