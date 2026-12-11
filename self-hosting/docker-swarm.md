@@ -33,10 +33,9 @@ Set these in `.env`.
 | `ABINEST_IMAGE`     | The abinest image.                                                                               |
 | `EXTERNAL_NETWORK`  | Name of the overlay network above. The default is `dokploy-network`.                             |
 | `DATABASE_URL`      | Connection string using the database's hostname on that network.                                 |
-| `JWT_ACCESS_SECRET` | At least 32 characters.                                                                          |
+| `APP_SECRET`        | At least 32 random characters. `openssl rand -base64 48` works. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret). |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator. See [First admin](/self-hosting/first-admin).               |
 | `CORS_ORIGINS`      | The public URL people open abinest at, comma-separated when there are several.                            |
-| `SETTINGS_ENCRYPTION_KEY` | Optional, at least 32 characters. Needed to save an SMTP password or a plugin registry token in [System settings](/self-hosting/system-settings#the-settings-key). |
 
 Uploaded files go to the local filesystem unless you set `STORAGE_DRIVER=s3` and the [S3 variables](/reference/environment-variables#storage). Optional services use the same variables as everywhere else: see [Environment variables](/reference/environment-variables). Mail and other instance settings are set in the panel after the first start: see [System settings](/self-hosting/system-settings).
 
@@ -47,7 +46,7 @@ set -a; . ./.env; set +a
 docker stack deploy -c stack.yml abinest
 ```
 
-`docker stack deploy` does not read `.env` files itself, so the first line loads the file into your shell. Because the shell reads it, put quotes around any value that contains spaces or shell characters such as `&`, `;` or `|`. The deploy stops early if `DATABASE_URL` or `JWT_ACCESS_SECRET` is missing.
+`docker stack deploy` does not read `.env` files itself, so the first line loads the file into your shell. Because the shell reads it, put quotes around any value that contains spaces or shell characters such as `&`, `;` or `|`. The deploy stops early if `DATABASE_URL` or `APP_SECRET` is missing.
 
 ::: warning The earlier command no longer works
 Older instructions piped `docker compose config` into `docker stack deploy -c -`. With recent Docker versions that fails with `cpus: must be a string`.
