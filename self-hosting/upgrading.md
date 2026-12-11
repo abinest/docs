@@ -10,7 +10,7 @@ The API checks GitHub at most once a day and only after an admin opens the panel
 
 ## Upgrading to 0.2
 
-0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. By default [every file type can be uploaded](#file-uploads). It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page. **All three are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
+0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. By default [every file type can be uploaded](#file-uploads). It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page, and [renames the server secret](#the-server-secret). **All four are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
 
 That means:
 
@@ -24,8 +24,8 @@ That means:
 To upgrade:
 
 1. Write down the current values of the [removed variables](#removed-variables) that you have set.
-2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and the matching new env example, and carry over your own changes. Follow [One image and one port](#one-image-and-one-port) for the image, port and proxy changes. The old file does not pass `SETTINGS_ENCRYPTION_KEY` or `STORAGE_DRIVER` to the API.
-3. Add `SETTINGS_ENCRYPTION_KEY` to `.env` if you use an SMTP password or a registry token. See [The settings key](/self-hosting/system-settings#the-settings-key).
+2. Download the new `docker-compose.yml` or `stack.yml` ([Docker Compose](/self-hosting/docker-compose#download-the-files), [Docker Swarm](/self-hosting/docker-swarm#download-the-files)) and the matching new env example, and carry over your own changes. Follow [One image and one port](#one-image-and-one-port) for the image, port and proxy changes. The old file does not pass `APP_SECRET` or `STORAGE_DRIVER` to the API.
+3. Add `APP_SECRET` to `.env`. See [The server secret](#the-server-secret).
 4. If you used a bucket (`STORAGE_ENABLED=true`), add `STORAGE_DRIVER=s3` to `.env` before you upgrade.
 5. Upgrade as described below, and remove the old `panel` service when you do. The database migration creates the settings table.
 6. Sign in as an administrator, open **Settings** and enter your values. Send a test email if you use mail.
@@ -33,6 +33,15 @@ To upgrade:
 Keep the old variables in `.env` until you are sure you will not [roll back](#rolling-back): an older image still needs them, together with the old Compose or stack file.
 
 If `REDIS_URL` is set, notification delivery now goes through the Redis queue, also when you only set it for the realtime adapter.
+
+### The server secret
+
+0.2 renames `JWT_ACCESS_SECRET` to `APP_SECRET`. **This is a breaking change:** the old name is not read, and the API does not start without `APP_SECRET`.
+
+- You can copy the old value. If it is still the placeholder from the example file, or shorter than 32 characters, generate a new one with `openssl rand -base64 48`.
+- The same secret now also encrypts the SMTP password and the plugin registry token. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret).
+- Reload panel tabs that were open during the upgrade. Users stay signed in.
+- If you ran a pre-release build with `SETTINGS_ENCRYPTION_KEY`, remove it and enter the SMTP password and the registry token again.
 
 ### One image and one port
 
@@ -110,6 +119,8 @@ If you restrict them and later roll back to 0.1, **the restrictions no longer ap
 
 | Removed variable                    | Now set in                                              |
 | ----------------------------------- | ------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`                 | Renamed to `APP_SECRET`                                 |
+| `SETTINGS_ENCRYPTION_KEY`           | Nowhere. Only pre-release builds had it; `APP_SECRET` replaces it. |
 | `SESSION_TTL_DAYS`                  | Settings > Authentication                                      |
 | `SESSION_IDLE_HOURS`                | Settings > Authentication                                      |
 | `STORAGE_PRESIGN_EXPIRES_SECONDS`   | Nowhere. abinest does not use presigned URLs.           |

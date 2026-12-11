@@ -20,7 +20,7 @@ Choose it in the panel under [Settings > Plugins](/self-hosting/system-settings#
 | GitHub access token     | not set                   | A GitHub token with read access to the registry and every plugin repository.      |
 | Keep the plugin list for (seconds) | `300`          | How long the index is cached, in seconds. `0` turns the cache off.                |
 
-- Leave the token unset when the repositories are public. When they are private, the token is required, and saving it needs the [settings key](/self-hosting/system-settings#the-settings-key). It is only ever sent to `api.github.com`.
+- Leave the token unset when the repositories are public. When they are private, the token is required. It is only ever sent to `api.github.com`.
 - Without a token, GitHub limits anonymous requests to 60 per hour. A longer cache lifetime keeps you under that.
 - If GitHub is unreachable after the index was read once, the API keeps serving the last good index.
 

@@ -4,28 +4,20 @@ Administrators change who can sign up and what members can do, the app name, mai
 
 Settings are stored in the database and take effect without a restart. Until you save a setting, its default applies. They replace environment variables, except for the [level of detail in the server logs](#server-logs), which overrides `LOG_LEVEL`, and [voice calls](#voice-calls), which also need the `LIVEKIT_*` variables. What stays in the environment, such as the database, storage and Redis, is listed in [Environment variables](/reference/environment-variables).
 
-## The settings key
+## Secrets
 
-Two settings are secrets: the SMTP password and the plugin registry token. To save either one, set `SETTINGS_ENCRYPTION_KEY` on the API to at least 32 characters and restart it:
-
-```sh
-openssl rand -base64 48
-```
-
-The API encrypts secrets with this key before storing them, and never sends them back to the browser or through the API. The page only shows the state of each secret:
+Two settings are secrets: the SMTP password and the plugin registry token. The API encrypts them with a key derived from [`APP_SECRET`](/reference/environment-variables#authentication) before storing them, and never sends them back to the browser or through the API. The page only shows the state of each secret:
 
 | State          | Meaning                                                                      |
 | -------------- | ---------------------------------------------------------------------------- |
 | Not set        | No value is stored.                                                          |
 | Set            | A value is stored and the API can read it. Type a new one to replace it.     |
-| Needs re-entry | A value is stored, but the current key cannot decrypt it. Enter it again.    |
+| Needs re-entry | A value is stored, but the current `APP_SECRET` cannot decrypt it. Enter it again. |
 
 Leave a secret's field empty to keep the stored value. To delete it, choose **Remove** and then save.
 
-Without the key you can change every other setting, but you cannot save a secret. You can still remove one. The page then says that the server cannot store passwords or tokens yet: this means `SETTINGS_ENCRYPTION_KEY` is not set.
-
-::: warning Keep the key
-Store the key with your other deployment secrets. If you lose or change it, the stored secrets cannot be read, and you have to enter them again.
+::: warning Keep APP_SECRET
+Store it with your other deployment secrets. If you lose or change it, the stored secrets cannot be read, and you have to enter them again. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret).
 :::
 
 The page has eight tabs: **General** (app name, voice calls, updates and server logs), **Access**, **Authentication** (staying signed in, email verification and the password rules), **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
@@ -144,7 +136,7 @@ Mail is off until you enable it here.
 | Port                   | `587`                         | SMTP port.                                                               |
 | Use SSL/TLS from the start | off                       | Use TLS from the first byte of the connection, usually with port `465`.  |
 | Username               | empty                         | Leave empty for relays that do not authenticate.                         |
-| Password               | not set                       | Password for the user. Needs the [settings key](#the-settings-key).      |
+| Password               | not set                       | Password for the user.      |
 | Send as                | `abinest <noreply@localhost>` | Sender address, optionally as `Display Name <address>`.                  |
 
 After saving, use **Send test email**. It sends one message to your own address and shows an error if the SMTP server does not accept it. It is available when mail is enabled and the tab has no unsaved changes.
@@ -188,7 +180,7 @@ Only file names are checked. File contents are never inspected, so anyone can re
 | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
 | GitHub repository       | `abinest/plugin-registry` | GitHub repository, as `<owner>/<name>`, whose default branch holds `index.json`.           |
 | Keep the plugin list for (seconds) | `300`          | How long the registry index is cached, in seconds. `0` disables the cache.                 |
-| GitHub access token     | not set                   | GitHub token with read access to the registry and every plugin repository. Only sent to `api.github.com`. Needs the [settings key](#the-settings-key). |
+| GitHub access token     | not set                   | GitHub token with read access to the registry and every plugin repository. Only sent to `api.github.com`. |
 
 See [Plugins](/self-hosting/features/plugins#the-registry) for when you need a token.
 

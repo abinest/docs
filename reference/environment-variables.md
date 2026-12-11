@@ -24,11 +24,20 @@ Mail, session lifetimes, the plugin registry and the update check are not enviro
 
 | Variable             | Default | Description                                                                                         |
 | -------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`  | none    | **Required.** At least 32 characters. Secret used to sign CSRF cookies.                             |
-| `SETTINGS_ENCRYPTION_KEY` | unset | At least 32 characters. Encrypts the secret [system settings](/self-hosting/system-settings#the-settings-key). Without it they cannot be saved. |
+| `APP_SECRET`         | none    | **Required.** At least 32 random characters, for example from `openssl rand -base64 48`. The API derives a separate key from it for CSRF cookies, search cursors, email codes and the secret [system settings](/self-hosting/system-settings#secrets). See [Changing APP_SECRET](#changing-app-secret). |
 | `ADMIN_EMAIL`        | unset   | Address of the first administrator. Required with `ADMIN_PASSWORD` when the database has no users.  |
 | `ADMIN_PASSWORD`     | unset   | Password of the first administrator, 8 to 128 characters. See [First admin](/self-hosting/first-admin). |
 | `CORS_ORIGINS`       | empty   | Comma-separated browser origins. **Must list at least one origin when `NODE_ENV=production`.**      |
+
+### Changing APP_SECRET
+
+Change `APP_SECRET` when it may have leaked. After you restart the API:
+
+- The SMTP password and the plugin registry token cannot be read. Enter them again under **Settings**. Until then, mail that needs the password, such as verification and password reset codes, is not sent.
+- Open panel tabs have to be reloaded, because saving fails until they are.
+- Email codes that were not used yet stop working. Request a new one.
+
+Users stay signed in.
 
 ## Storage
 
