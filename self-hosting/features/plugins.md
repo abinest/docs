@@ -30,9 +30,11 @@ Administrators manage plugins on the **Plugins** page of the panel. Open the acc
 
 ### The Plugins page
 
-The page lists every plugin that is installed or published in the registry. Use **All**, **Installed** and **Available** to narrow the list, search by plugin id, and **Refresh** to read it again.
+The page lists every plugin that is installed or published in the registry. Use **All**, **Installed** and **Available** to narrow the list, search by name, description or id, and **Refresh** to read it again. The category filter offers the categories that the listed plugins belong to, and is hidden when none has one.
 
-Each plugin shows its installed version, the latest registry version and one state:
+Each plugin shows its name, id, description and category. They come from the newest release in the registry that is not a prerelease, or from the installed `plugin.json` for a plugin placed by hand or when the registry does not have them. A plugin that declares none is listed by its id.
+
+Each plugin also shows its installed version, the latest registry version and one state:
 
 | State           | Meaning                                                                 | Actions                               |
 | --------------- | ----------------------------------------------------------------------- | ------------------------------------- |
@@ -76,6 +78,8 @@ Signed in as an administrator, you can do the same through the API.
 | Update to the latest release                 | `POST /api/v1/plugins/<id>/update` (no body)                                     |
 | Uninstall, keeping data                      | `DELETE /api/v1/plugins/<id>`                                                    |
 | Uninstall and drop its database              | `DELETE /api/v1/plugins/<id>?purgeData=true`                                     |
+
+The list, and the responses to install, update, enable and disable, give each plugin a `listing` object with `name`, `description` and `category`. A value is `null` when the plugin does not declare it.
 
 Without a version, the newest release compatible with your instance is installed. The API verifies the archive's SHA-256 checksum and its contents before it writes anything, and a plugin that is already installed is refused. A successful install is enabled and started immediately, without a restart.
 

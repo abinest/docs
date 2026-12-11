@@ -72,13 +72,15 @@ Runs the build again whenever a source file changes, until you stop it with `Ctr
 
 ## `abinest pack`
 
-Builds, validates the manifest and writes a release archive.
+Validates the manifest and the listing items, builds and writes a release archive.
+
+The listing items are `name`, `description` and `category` in `plugin.json`, an `engines.core` range that excludes abinest older than `0.2.0`, `icon.png` and a `screenshots/` folder. See [Listing items](/plugins/packaging#listing-items).
 
 | Option         | Meaning                                                                                  |
 | -------------- | ---------------------------------------------------------------------------------------- |
 | `--out <dir>`  | Folder to write to. Created if missing. Defaults to `out/` in the plugin folder.         |
 
-Writes two files: `<id>-<version>.tgz` and `<id>-<version>.tgz.sha256`, and prints the digest. If the build fails, nothing is written. `--out` without a value is an error. See [Packaging](/plugins/packaging#pack) for the archive contents.
+Writes two files: `<id>-<version>.tgz` and `<id>-<version>.tgz.sha256`, and prints the digest. If a check or the build fails, nothing is written. `--out` without a value is an error. See [Packaging](/plugins/packaging#pack) for the archive contents.
 
 ## `abinest migrate --create-only --name <name>`
 
@@ -92,4 +94,4 @@ The migration lands in `prisma/migrations/`. The plugin applies it when it start
 
 ## Checks the commands make
 
-`build`, `watch` and `pack` check `engines.sdk` in `plugin.json` against the `@abinest/plugin-sdk-server` installed in the plugin. A mismatch fails the command and writes nothing. A missing SDK, or one at version `0.0.0`, only warns. They never check `engines.core`, because the CLI does not know which instance you will run on. See [Manifest](/plugins/manifest#engines).
+`build`, `watch` and `pack` check `engines.sdk` in `plugin.json` against the `@abinest/plugin-sdk-server` installed in the plugin. A mismatch fails the command and writes nothing. A missing SDK, or one at version `0.0.0`, only warns. No command checks `engines.core` against an instance, because the CLI does not know which instance you will run on. `pack` only rejects a range that allows a version older than `0.2.0`. See [Manifest](/plugins/manifest#engines).
