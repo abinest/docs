@@ -110,10 +110,16 @@ If you restrict them and later roll back to 0.1, **the restrictions no longer ap
 
 0.2 adds a [password policy](/self-hosting/features/password-policy), [email verification and password reset](/self-hosting/features/email-verification). The database migrations run on start.
 
-- **Passwords expire after 90 days by default.** Each password counts as changed at the moment of the upgrade, so everyone who has not changed theirs by then must do so on the same day. Set the expiry to **Never** under **Settings** > **Authentication** after the upgrade if you do not want that.
+- **Passwords expire after 90 days by default.** Each password counts as changed at the moment of the upgrade, so everyone who has not changed theirs by then must do so on the same day. Set the expiry to **Never** under **Settings** > **Security** after the upgrade if you do not want that.
 - **Every existing user becomes verified.** Nobody is asked for a code, also if you turn email verification on afterwards. Email verification is off by default.
 - **Password reset** is offered on the sign-in page as soon as mail is enabled.
 - **This is a breaking change for API clients:** `POST /api/v1/auth/change-password` is now `POST /api/v1/auth/password/change`.
+
+### Sign-in limits
+
+0.2 limits [failed sign-ins, sign-ups and password changes](/self-hosting/features/sign-in-protection). **The limits are on right after the upgrade**, with their defaults. Requests over a limit get `429` with `RATE_LIMITED`, so scripts that sign in or register in bulk need to wait as long as `Retry-After` says.
+
+The IP limits need abinest to see each person's address. Before you upgrade, check your [setup](/self-hosting/features/sign-in-protection#client-addresses): without a reverse proxy the address can be forged, and behind two proxies or Swarm's ingress network many people share it.
 
 ### Removed variables
 
@@ -121,8 +127,8 @@ If you restrict them and later roll back to 0.1, **the restrictions no longer ap
 | ----------------------------------- | ------------------------------------------------------- |
 | `JWT_ACCESS_SECRET`                 | Renamed to `APP_SECRET`                                 |
 | `SETTINGS_ENCRYPTION_KEY`           | Nowhere. Only pre-release builds had it; `APP_SECRET` replaces it. |
-| `SESSION_TTL_DAYS`                  | Settings > Authentication                                      |
-| `SESSION_IDLE_HOURS`                | Settings > Authentication                                      |
+| `SESSION_TTL_DAYS`                  | Settings > Security                                            |
+| `SESSION_IDLE_HOURS`                | Settings > Security                                            |
 | `STORAGE_PRESIGN_EXPIRES_SECONDS`   | Nowhere. abinest does not use presigned URLs.           |
 | `STORAGE_ENABLED`                   | Nowhere. Storage is always on; `STORAGE_DRIVER` chooses the backend. |
 | `STORAGE_PUBLIC_URL`                | Nowhere. abinest does not create public file links.     |
@@ -142,6 +148,7 @@ If you restrict them and later roll back to 0.1, **the restrictions no longer ap
 3. Check your plugins. Each plugin declares which API and SDK versions it supports. After the upgrade, a plugin whose range no longer matches is not started. Look for a newer release of it first.
 4. Decide about password expiry when you upgrade to 0.2. Passwords expire 90 days after the upgrade by default, so everyone who has not changed theirs by then must do so on the same day. See [Passwords and email addresses](#passwords-and-email-addresses).
 5. Know that the upgrade to 0.2 marks every existing user as verified, so nobody is asked for a code, even if you turn [email verification](/self-hosting/features/email-verification) on afterwards.
+6. Check that your reverse proxy passes on the client's address. See [Sign-in limits](#sign-in-limits).
 
 ## Docker Compose
 
@@ -188,5 +195,7 @@ To return to 0.1, also restore the old Compose or stack file, both 0.1 images an
 ::: danger Files uploaded after the upgrade
 0.2 accepts file types that 0.1 refused. 0.1 shows every file with an image type in the browser instead of downloading it, including SVG, which can contain script that runs with the access of whoever opens it. If people you do not trust could upload while you ran 0.2, delete the rooms that hold such files before you roll back, or stay on 0.2.
 :::
+
+A pre-release build from before the [sign-in limits](#sign-in-limits) cannot read Security settings saved after them. It uses the defaults for the whole tab, so email verification is off and the session and password settings are the default ones, until you save them again.
 
 A skipped plugin needs no action when you roll back: it starts again once its range matches.

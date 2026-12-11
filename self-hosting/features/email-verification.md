@@ -13,7 +13,7 @@ See [Requirements](/self-hosting/requirements#features-and-what-they-need).
 
 ## Email verification
 
-Open **Settings** and choose the **Authentication** tab. In the **Email verification** section, turn on **Require email verification**. It is off by default, and changes apply right away, with no restart.
+Open **Settings** and choose the **Security** tab. In the **Email verification** section, turn on **Require email verification**. It is off by default, and changes apply right away, with no restart.
 
 | Situation                           | What happens                                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |

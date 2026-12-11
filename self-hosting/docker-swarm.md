@@ -65,6 +65,10 @@ abinest is published on port `3000`. LiveKit, when it runs, publishes TCP `7881`
 Point your proxy or domain at port `3000` of the `api` service, have it forward WebSocket upgrades and let it [accept request bodies as large as your uploads](/self-hosting/requirements#upload-size-and-your-reverse-proxy). If the proxy reaches the service over the overlay network, remove the `ports` block from the service, or firewall the port, so that it is not also exposed directly.
 :::
 
+::: warning The IP limits need a reverse proxy
+abinest limits failed sign-ins and sign-ups per IP address. The stack publishes port `3000` through Swarm's ingress network, so without a reverse proxy everyone has the same address, and the limits count for the whole instance: with the defaults, 5 sign-ups and 50 failed sign-ins an hour. A client can also forge its address then. Two proxies in front, such as a CDN and a reverse proxy, make many people share an address too. See [Sign-in protection](/self-hosting/features/sign-in-protection#client-addresses).
+:::
+
 ## What the stack does
 
 - A `livekit` service for [voice calls](/self-hosting/features/calls). It is always part of the stack, because `docker stack` does not support Compose profiles. **If you do not use calls**, delete the `livekit` service and the `configs` block from `stack.yml`. If you leave them in without keys, LiveKit exits at start, Swarm retries a few times and then leaves it down. The `api` service is not affected.
