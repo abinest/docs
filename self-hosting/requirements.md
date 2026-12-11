@@ -8,7 +8,7 @@ abinest runs as one container, the `api` service, which also serves the panel, n
 | ---------- | -------- | ---------------------------------------------------------------------------- |
 | PostgreSQL | Yes      | Version 16. The API applies its own migrations on start.                     |
 | `api`      | Yes      | The application: API, panel and plugin host. Listens on port `3000`.         |
-| Redis      | No       | A queue with retries for notification delivery, and the multi-replica realtime adapter. |
+| Redis      | No       | A queue with retries for notification delivery, [sign-in limit](/self-hosting/features/sign-in-protection) counters that survive a restart, and the multi-replica realtime adapter. |
 | S3 storage | No       | A bucket for uploaded files, instead of the local filesystem. MinIO, RustFS or AWS S3. |
 | SMTP       | No       | Mail, and the email notification channel.                                    |
 | LiveKit    | No       | The media server for voice calls. Needs HTTPS and open media ports.          |
@@ -24,7 +24,7 @@ In-app notifications are always on and need nothing besides PostgreSQL. File sto
 | Files in a bucket        | `STORAGE_DRIVER=s3`                                              | An S3-compatible endpoint, bucket and credentials  |
 | Mail                     | [Settings > Email](/self-hosting/system-settings#email)          | An SMTP server                                     |
 | Email notifications      | [Settings > Notifications](/self-hosting/system-settings#email-notifications) | Mail enabled |
-| [Email verification](/self-hosting/features/email-verification) | [Settings > Authentication](/self-hosting/system-settings#authentication) | Mail enabled |
+| [Email verification](/self-hosting/features/email-verification) | [Settings > Security](/self-hosting/system-settings#security) | Mail enabled |
 | [Password reset](/self-hosting/features/email-verification#password-reset) | Mail, nothing else to switch | Mail enabled |
 | Notification queue       | `REDIS_URL`                                                      | Redis                                              |
 | Realtime across replicas | `REALTIME_REDIS_ENABLED=true`                                    | `REDIS_URL`                                        |

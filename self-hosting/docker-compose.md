@@ -46,6 +46,15 @@ docker compose logs -f api
 
 Then open `http://localhost:3000` and [sign in](/self-hosting/first-admin).
 
+## The client address
+
+Put a reverse proxy in front of abinest and do not leave port `3000` reachable next to it. abinest limits failed sign-ins and sign-ups per IP address, and takes the address from the proxy's `X-Forwarded-For` header:
+
+- Without a proxy, a client can forge the header and avoid the IP limits.
+- With a second proxy in front, such as a CDN, many people share one address and the limits.
+
+See [Sign-in protection](/self-hosting/features/sign-in-protection#client-addresses).
+
 ## Optional services
 
 Redis, MinIO, Mailpit and LiveKit are behind Compose profiles, so they only start when you ask for them. Starting a service does not make abinest use it: configure it as well.

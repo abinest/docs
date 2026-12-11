@@ -84,6 +84,7 @@ export default defineConfig({
           items: [
             { text: 'Voice calls', link: '/self-hosting/features/calls' },
             { text: 'Password policy', link: '/self-hosting/features/password-policy' },
+            { text: 'Sign-in protection', link: '/self-hosting/features/sign-in-protection' },
             {
               text: 'Email verification and reset',
               link: '/self-hosting/features/email-verification',

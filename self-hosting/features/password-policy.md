@@ -1,6 +1,6 @@
 # Password policy
 
-Administrators decide how strong passwords must be, whether people can go back to an old one, and how long a password lasts. Open [Settings](/self-hosting/system-settings) and choose the **Authentication** tab, where the sections **Password rules**, **Reusing passwords** and **Password expiry** hold them. Changes apply right away, with no restart.
+Administrators decide how strong passwords must be, whether people can go back to an old one, and how long a password lasts. Open [Settings](/self-hosting/system-settings) and choose the **Security** tab, where the sections **Password rules**, **Reusing passwords** and **Password expiry** hold them. Changes apply right away, with no restart.
 
 ## Settings
 
@@ -36,7 +36,7 @@ During the last 7 days before a password expires the panel shows a warning with 
 ::: warning Everyone expires on the same day
 When you upgrade to 0.2, each password counts as changed at the moment of the upgrade. With the default of 90 days, every person who has not changed their password by then must do so on the same day, 90 days later.
 
-To avoid that, set the expiry to **Never** under **Settings** > **Authentication** right after the upgrade, or pick a limit that suits you. See [Upgrading](/self-hosting/upgrading#passwords-and-email-addresses).
+To avoid that, set the expiry to **Never** under **Settings** > **Security** right after the upgrade, or pick a limit that suits you. See [Upgrading](/self-hosting/upgrading#passwords-and-email-addresses).
 :::
 
 ## Forgotten passwords

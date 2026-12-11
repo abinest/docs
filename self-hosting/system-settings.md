@@ -20,7 +20,7 @@ Leave a secret's field empty to keep the stored value. To delete it, choose **Re
 Store it with your other deployment secrets. If you lose or change it, the stored secrets cannot be read, and you have to enter them again. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret).
 :::
 
-The page has eight tabs: **General** (app name, voice calls, updates and server logs), **Access**, **Authentication** (staying signed in, email verification and the password rules), **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
+The page has eight tabs: **General** (app name, voice calls, updates and server logs), **Access**, **Security** (staying signed in, email verification, the password rules and sign-in protection), **Email**, **Notifications**, **Files**, **Plugins** and **About**. Each group of settings has its own **Save**. On the Access, Email and Files tabs, one Save covers all of their sections.
 
 ## General
 
@@ -32,9 +32,9 @@ The panel shows the app name on the sign-in, registration and join pages, at the
 
 Because the signed-out pages show it, anyone who can reach your instance can read the name. See [Public settings](#public-settings).
 
-## Authentication
+## Security
 
-The **Authentication** tab holds how long people stay signed in, whether they must verify their email, and the password rules.
+The **Security** tab holds how long people stay signed in, whether they must verify their email, the password rules and the sign-in protection.
 
 ### Staying signed in
 
@@ -54,6 +54,10 @@ The switch can be turned on only while mail is enabled and saved on the [Email](
 ### Passwords
 
 The sections **Password rules**, **Reusing passwords** and **Password expiry** decide how strong passwords must be, whether old ones can be used again and how long they last. By default passwords expire after 90 days. See [Password policy](/self-hosting/features/password-policy).
+
+### Sign-in protection
+
+Limits on failed sign-ins, sign-ups and password changes. They are on by default, and very low values can lock out real people. See [Sign-in protection](/self-hosting/features/sign-in-protection) for the settings and their defaults.
 
 ## Voice calls
 
@@ -243,7 +247,7 @@ Signed in as an administrator, you can do the same through the API.
 | Send a test email to yourself | `POST /api/v1/system/settings/mail/test`                                   |
 | Read the public settings      | `GET /api/v1/system/public`, no sign-in needed                             |
 
-The groups are `general`, `auth`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics`, `files`, `access` and `passwordPolicy`. In `auth`, `emailVerificationRequired` can be set to `true` only while mail is enabled, otherwise the request answers `422`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
+The groups are `general`, `security`, `mail`, `notifications`, `plugins`, `updates`, `calls`, `diagnostics`, `files` and `access`. In `security`, `emailVerificationRequired` can be set to `true` only while mail is enabled, otherwise the request answers `422`. To remove a stored secret, send `null` for it. In `files`, `maxByteSize` is in bytes, from `1048576` to `2146435072`, and `null` for `allowedExtensions` or `maxAttachments` lifts that limit. To go back to the server's log level, send `{ "logLevel": null }` to `diagnostics`.
 
 In `access`, the fields and their values are:
 

@@ -71,11 +71,11 @@ Changing `STORAGE_DRIVER` does not copy, move or delete files. Files saved with 
 
 ## Redis and notifications
 
-Notifications are always on. Redis only changes [how they are delivered](/self-hosting/requirements#notification-delivery). Email notifications are a [system setting](/self-hosting/system-settings#email-notifications).
+Notifications are always on. Redis changes [how they are delivered](/self-hosting/requirements#notification-delivery) and where the [sign-in limits](/self-hosting/features/sign-in-protection#where-the-counts-are-kept) are counted. Email notifications are a [system setting](/self-hosting/system-settings#email-notifications).
 
 | Variable                   | Default         | Description                                                                              |
 | -------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `REDIS_URL`                | unset           | Redis connection string. When set, notification deliveries go through a queue with retries. Required by `REALTIME_REDIS_ENABLED`. |
+| `REDIS_URL`                | unset           | Redis connection string. When set, notification deliveries go through a queue with retries, and the sign-in limit counters are kept there instead of in the API's memory. Required by `REALTIME_REDIS_ENABLED`. |
 | `NOTIFICATION_QUEUE_NAME`  | `notifications` | Accepted but has no effect: the queue is always named `notifications`.                   |
 | `NOTIFICATION_SMS_ENABLED` | `false`         | Adds an SMS delivery to every notification. SMS is not implemented yet: the delivery is only logged and recorded as sent, and no message goes out. |
 | `REALTIME_REDIS_ENABLED`   | `false`         | Socket.IO Redis adapter, needed before running more than one API replica. Requires `REDIS_URL`. |
