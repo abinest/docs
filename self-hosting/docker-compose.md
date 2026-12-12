@@ -20,7 +20,7 @@ Open `.env` and set at least these values.
 
 | Variable            | What to set                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| `ABINEST_IMAGE`     | The abinest image you were given access to.                                                |
+| `ABINEST_IMAGE`     | The abinest image. The default is `ghcr.io/abinest/abinest:latest`; pin a version tag in production. |
 | `POSTGRES_PASSWORD` | A password with URL-safe characters only. `openssl rand -hex 24` works.                    |
 | `APP_SECRET`        | At least 32 random characters. `openssl rand -base64 48` works. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret). |
 | `ADMIN_EMAIL`       | The address of the first administrator. See [First admin](/self-hosting/first-admin).      |
