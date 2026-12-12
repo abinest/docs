@@ -43,7 +43,10 @@ Each plugin also shows its installed version, the latest registry version and on
 | Running         | Installed, enabled and started.                                         | Disable, Update, Uninstall            |
 | Disabled        | Installed but switched off.                                             | Enable, Update, Uninstall             |
 | Failed to start | Installed and enabled, but the plugin did not start. Check the API log. | Disable, Update, Uninstall            |
+| Missing         | Installed before, but its folder is gone from `PLUGINS_DIR`.            | Uninstall, Install                    |
 | Local           | Placed in `PLUGINS_DIR` by hand, not installed from the registry.       | Enable or Disable only                |
+
+**Missing** means the plugin's install record is still there, but its folder is no longer in `PLUGINS_DIR`, for example because `PLUGINS_DIR` was changed. The page offers Uninstall, and Install when the registry has a release that fits your instance. A missing plugin cannot be enabled, disabled or updated.
 
 **Update to x.y.z** appears only when the registry has a newer version than the installed one. The panel always installs and updates to the newest compatible release; to install a specific version, use the API.
 
@@ -97,9 +100,13 @@ Uninstalling stops the plugin, deletes its folder and removes its install record
 
 With `purgeData=true` the API also drops the plugin's database schema and everything in it. This cannot be undone.
 
+A plugin whose folder is already gone can still be uninstalled, whatever way it got there. The API stops it if it was running and removes its install record, so a leftover record never needs a manual database edit.
+
 ### Which plugins can be changed
 
 Update and uninstall only work on plugins that were installed from the registry. A plugin you placed in `PLUGINS_DIR` yourself, and any plugin whose folder is a symbolic link, answers `409` with `PLUGIN_NOT_MANAGED`. Plugins that were installed from the registry before this feature existed are treated as placed by hand; remove their folder and install them again from the registry once.
+
+The one exception is a plugin whose folder is gone: uninstall accepts it whatever its source. Update still answers `409` with `PLUGIN_NOT_MANAGED` for a plugin that was not installed from the registry.
 
 Only one change to a plugin runs at a time. A second request for the same plugin answers `409` with `PLUGIN_BUSY`. This assumes a single API replica.
 
