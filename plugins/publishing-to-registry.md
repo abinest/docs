@@ -46,6 +46,15 @@ For reference, this is what an instance reads.
   "plugins": {
     "hello-plugin": {
       "repository": "abinest/hello-plugin",
+      "listing": {
+        "version": "0.2.0",
+        "icon": "listing/hello-plugin/icon.png",
+        "screenshots": [
+          "listing/hello-plugin/screenshots/1.png",
+          "listing/hello-plugin/screenshots/2.webp"
+        ],
+        "changelog": "listing/hello-plugin/CHANGELOG.md"
+      },
       "releases": [
         {
           "version": "0.2.0",
@@ -75,6 +84,23 @@ For reference, this is what an instance reads.
 - `releases` is sorted by `publishedAt`, newest first. It is not sorted by version, so sort by `version` yourself if you need that.
 - `manifest` is the release's `plugin.json`, unchanged, including fields an instance may not know yet.
 - `prerelease` is the GitHub release flag at the time the release was indexed.
+- `listing` is optional. See [Listing files](#listing-files).
+
+### Listing files
+
+An instance shows a plugin's icon, screenshots and changelog from copies stored in the registry repository itself, next to `index.json`. The indexer takes them from the plugin's newest stable release (`icon.png`, `screenshots/` and `CHANGELOG.md`, see [Packaging](/plugins/packaging#listing-items)) and replaces the previous release's copies.
+
+| Field         | Meaning                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| `version`     | The release the files belong to. Instances use it to refresh a cached copy.      |
+| `icon`        | Path of a PNG, up to 256 KiB.                                                    |
+| `screenshots` | Up to eight paths of PNG or WebP images, up to 2 MiB each, in display order.     |
+| `changelog`   | Path of a Markdown file, up to 256 KiB.                                          |
+
+- Every path is relative to the root of the registry repository and must start with `listing/<id>/`, where `<id>` is the plugin's id. An instance ignores any other path.
+- Every field except `version` is optional. A plugin without a `listing`, or with a malformed one, is still listed and installable; it shows without these files.
+- Instances check the type and size of each file when they serve it, so a file that does not meet these limits is not shown.
+- The files come from the plugin repository at the release tag. Moving the tag later does not change the stored copies until a full rebuild.
 
 ### Downloading an asset
 

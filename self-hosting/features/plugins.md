@@ -34,6 +34,8 @@ The page lists every plugin that is installed or published in the registry. Use 
 
 Each plugin shows its name, id, description and category. They come from the newest release in the registry that is not a prerelease, or from the installed `plugin.json` for a plugin placed by hand or when the registry does not have them. A plugin that declares none is listed by its id.
 
+Registry plugins also show their icon. When a plugin has none, or the image does not load, the page shows the first letter of its name instead.
+
 Each plugin also shows its installed version, the latest registry version and one state:
 
 | State           | Meaning                                                                 | Actions                               |
@@ -44,6 +46,15 @@ Each plugin also shows its installed version, the latest registry version and on
 | Disabled        | Installed but switched off.                                             | Enable, Update, Uninstall             |
 | Failed to start | Installed and enabled, but the plugin did not start. Check the API log. | Disable, Update, Uninstall            |
 | Local           | Placed in `PLUGINS_DIR` by hand, not installed from the registry.       | Enable or Disable only                |
+
+Select a plugin's name to open its detail page at `/plugins/<id>`. It repeats the state and the actions of the list, so you can install, update, enable, disable or uninstall there, and adds:
+
+- the plugin's screenshots, which open larger when selected,
+- its changelog,
+- every release in the registry with its publish date, marked when it is a prerelease, does not fit your instance or is the installed one,
+- a link to the plugin's GitHub repository.
+
+A section without data is left out, so a plugin that publishes no screenshots shows none. The icon, screenshots and changelog come from the registry only. An installed plugin placed by hand, or one the registry does not list, has none of them, and its detail page shows no version history.
 
 **Update to x.y.z** appears only when the registry has a newer version than the installed one. The panel always installs and updates to the newest compatible release; to install a specific version, use the API.
 
@@ -80,6 +91,16 @@ Signed in as an administrator, you can do the same through the API.
 | Uninstall and drop its database              | `DELETE /api/v1/plugins/<id>?purgeData=true`                                     |
 
 The list, and the responses to install, update, enable and disable, give each plugin a `listing` object with `name`, `description` and `category`. A value is `null` when the plugin does not declare it.
+
+`listing` also has `iconUrl`, `screenshotUrls` and `changelogUrl`, which point at the files the registry holds for the plugin. They are `null` or empty when it has none. The files are served by your instance, so a private registry repository works without any extra setup, and your browser never contacts GitHub:
+
+| Action              | Request                                                    |
+| ------------------- | ---------------------------------------------------------- |
+| Icon                | `GET /api/v1/plugins/<id>/listing/icon`                    |
+| A screenshot        | `GET /api/v1/plugins/<id>/listing/screenshots/<position>`  |
+| Changelog           | `GET /api/v1/plugins/<id>/listing/changelog`               |
+
+These routes are for administrators, like the rest of the plugin API. `<position>` counts from `0`. The instance checks the type and size of each file before it sends it, and answers `404` when the plugin has no such file and `502` with code `PLUGIN_DOWNLOAD_FAILED` when the registry cannot be read or the file is not valid.
 
 Without a version, the newest release compatible with your instance is installed. The API verifies the archive's SHA-256 checksum and its contents before it writes anything, and a plugin that is already installed is refused. A successful install is enabled and started immediately, without a restart.
 
