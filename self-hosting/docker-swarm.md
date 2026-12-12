@@ -30,8 +30,8 @@ Set these in `.env`.
 
 | Variable            | What to set                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------ |
-| `ABINEST_IMAGE`     | The abinest image.                                                                               |
-| `EXTERNAL_NETWORK`  | Name of the overlay network above. The default is `dokploy-network`.                             |
+| `ABINEST_IMAGE`     | The abinest image. The default is `ghcr.io/abinest/abinest:latest`; pin a version tag in production. |
+| `EXTERNAL_NETWORK`  | Name of the overlay network above. The default is `abinest-infra`.                                 |
 | `DATABASE_URL`      | Connection string using the database's hostname on that network.                                 |
 | `APP_SECRET`        | At least 32 random characters. `openssl rand -base64 48` works. See [Changing APP_SECRET](/reference/environment-variables#changing-app-secret). |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator. See [First admin](/self-hosting/first-admin).               |
