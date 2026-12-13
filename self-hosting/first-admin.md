@@ -11,14 +11,17 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-a-password
 ```
 
-Then sign in on the panel with that email and password.
+The [access settings](/self-hosting/system-settings#access) do not apply to this account. It is created even when sign-up is closed or its email domain is not on the allowed list, and its sign-in is not affected.
+
+Then open abinest in your browser, on port `3000` with the shipped files or at your own domain, and sign in with that email and password.
 
 | Rule                                     | Detail                                                                             |
 | ---------------------------------------- | ---------------------------------------------------------------------------------- |
 | Both variables, or neither               | Setting only one makes the API fail on start.                                      |
 | Email                                    | Must be a valid address. It is stored in lowercase.                                |
-| Password                                 | 8 to 128 characters. It is stored as an argon2 hash and never written to the logs. |
+| Password                                 | 8 to 128 characters. The [password policy](/self-hosting/features/password-policy) does not apply to it. It is stored as an argon2 hash and never written to the logs. |
 | Empty database and no credentials        | The API refuses to start and creates no user.                                      |
+| Email verification                       | The first administrator is created as verified, so [email verification](/self-hosting/features/email-verification) never asks them for a code. |
 | Database already has users               | Nothing is created and existing users are not touched.                             |
 
 ## After the first sign-in

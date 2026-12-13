@@ -4,13 +4,15 @@ The API reads its configuration from environment variables and validates all of 
 
 Empty values count as unset. Boolean flags accept only `true` or `false`.
 
+Mail, session lifetimes, the plugin registry and the update check are not environment variables. Administrators set them in the panel: see [System settings](/self-hosting/system-settings). The API ignores the variables that [used to configure them](/self-hosting/upgrading#removed-variables).
+
 ## Core
 
 | Variable    | Default                                | Description                                                                 |
 | ----------- | -------------------------------------- | --------------------------------------------------------------------------- |
-| `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The images set `production`.         |
-| `PORT`      | `3000`                                 | Port the API listens on.                                                    |
-| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.             |
+| `NODE_ENV`  | `development`                          | `development`, `test` or `production`. The image sets `production`.         |
+| `PORT`      | `3000`                                 | Port the API and the panel are served on. The Compose and Swarm files fix it to `3000`. |
+| `LOG_LEVEL` | `info` in production, `debug` otherwise | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. An administrator can override it in [System settings](/self-hosting/system-settings#server-logs) while the API runs. |
 
 ## Database
 
@@ -22,63 +24,87 @@ Empty values count as unset. Boolean flags accept only `true` or `false`.
 
 | Variable             | Default | Description                                                                                         |
 | -------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`  | none    | **Required.** At least 32 characters. Secret used to sign CSRF cookies.                             |
-| `SESSION_TTL_DAYS`   | `7`     | Maximum lifetime of a session, in days.                                                             |
-| `SESSION_IDLE_HOURS` | `12`    | A session ends after this many hours without activity.                                             |
+| `APP_SECRET`         | none    | **Required.** At least 32 random characters, for example from `openssl rand -base64 48`. The API derives a separate key from it for CSRF cookies, search cursors, email codes and the secret [system settings](/self-hosting/system-settings#secrets). See [Changing APP_SECRET](#changing-app-secret). |
 | `ADMIN_EMAIL`        | unset   | Address of the first administrator. Required with `ADMIN_PASSWORD` when the database has no users.  |
 | `ADMIN_PASSWORD`     | unset   | Password of the first administrator, 8 to 128 characters. See [First admin](/self-hosting/first-admin). |
 | `CORS_ORIGINS`       | empty   | Comma-separated browser origins. **Must list at least one origin when `NODE_ENV=production`.**      |
 
+### Changing APP_SECRET
+
+Change `APP_SECRET` when it may have leaked. After you restart the API:
+
+- The SMTP password and the plugin registry token cannot be read. Enter them again under **Settings**. Until then, mail that needs the password, such as verification and password reset codes, is not sent.
+- Open panel tabs have to be reloaded, because saving fails until they are.
+- Email codes that were not used yet stop working. Request a new one.
+
+Users stay signed in.
+
 ## Storage
 
-Off by default. When `STORAGE_ENABLED=true`, the endpoint, key pair and bucket are required.
+Storage holds uploaded files, message attachments and avatars. It is always on. `STORAGE_DRIVER` chooses where the bytes go: `fs`, the default, is the local filesystem, and `s3` is an S3-compatible bucket such as MinIO, RustFS or AWS S3. The API never guesses the driver from the other variables.
 
-| Variable                          | Default     | Description                                                                         |
-| --------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| `STORAGE_ENABLED`                 | `false`     | Turns on file storage.                                                              |
-| `STORAGE_ENDPOINT`                | unset       | S3 endpoint URL, for example `http://minio:9000`. Required when enabled.            |
-| `STORAGE_REGION`                  | `us-east-1` | Region name.                                                                        |
-| `STORAGE_ACCESS_KEY_ID`           | unset       | Required when enabled.                                                              |
-| `STORAGE_SECRET_ACCESS_KEY`       | unset       | Required when enabled.                                                              |
-| `STORAGE_BUCKET`                  | unset       | Required when enabled.                                                              |
-| `STORAGE_FORCE_PATH_STYLE`        | `true`      | MinIO and RustFS need path-style addressing. Set `false` only for AWS S3.           |
-| `STORAGE_PUBLIC_URL`              | unset       | Public or CDN base URL for direct object links. Leave unset if the bucket is private. |
-| `STORAGE_PRESIGN_EXPIRES_SECONDS` | `900`       | Lifetime of presigned upload and download URLs.                                     |
+| Variable         | Default                                 | Description                                                                 |
+| ---------------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| `STORAGE_DRIVER` | `fs`                                    | `fs` or `s3`. Any other value stops the API at start.                        |
+| `STORAGE_DIR`    | `/app/data/storage` in the image        | Used by `fs`. Directory that holds the files. The API creates it, and stops at start if it cannot write to it. A relative path is resolved against the working directory. |
 
-## Mail
+In the image the API runs as user id `1001`, so a host directory mounted for `STORAGE_DIR` must be writable by that user. The Compose and Swarm files keep `/app/data` in the `api-data` volume: a `STORAGE_DIR` outside it needs its own volume, or the files are lost when the container is replaced.
 
-Off by default. When `MAIL_ENABLED=true`, `MAIL_HOST` is required.
+These variables are used by `s3`:
 
-| Variable        | Default                        | Description                                                        |
-| --------------- | ------------------------------ | ------------------------------------------------------------------ |
-| `MAIL_ENABLED`  | `false`                        | Turns on the SMTP transport.                                       |
-| `MAIL_HOST`     | unset                          | SMTP host. Required when enabled.                                  |
-| `MAIL_PORT`     | `1025`                         | SMTP port. Use `587` or `465` for most real servers.               |
-| `MAIL_SECURE`   | `false`                        | Use TLS from the first byte of the connection.                     |
-| `MAIL_USER`     | empty                          | Leave empty for relays that do not authenticate.                   |
-| `MAIL_PASSWORD` | empty                          | SMTP password.                                                     |
-| `MAIL_FROM`     | `abinest <noreply@localhost>`  | Sender, optionally as `Display Name <address>`.                    |
-| `MAIL_APP_NAME` | `abinest`                      | Product name used in mail templates.                               |
+| Variable                    | Default     | Description                                                               |
+| --------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `STORAGE_ENDPOINT`          | unset       | **Required.** S3 endpoint URL, for example `http://minio:9000`.           |
+| `STORAGE_BUCKET`            | unset       | **Required.** The bucket must already exist.                              |
+| `STORAGE_ACCESS_KEY_ID`     | unset       | **Required.**                                                             |
+| `STORAGE_SECRET_ACCESS_KEY` | unset       | **Required.**                                                             |
+| `STORAGE_REGION`            | `us-east-1` | Region name.                                                              |
+| `STORAGE_FORCE_PATH_STYLE`  | `true`      | MinIO and RustFS need path-style addressing. Set `false` only for AWS S3. |
+
+Keep the bucket private. Files are always sent through the API, which checks who may read them, so abinest never needs public access to the bucket.
+
+With `fs`, the API ignores the S3 variables. If an endpoint, bucket, access key id or secret is set anyway, it logs a warning at start that names them.
+
+### Changing the driver
+
+Changing `STORAGE_DRIVER` does not copy, move or delete files. Files saved with the previous driver are reported as not found until you copy them. Both drivers use the same names, so a file's path under `STORAGE_DIR` is its key in the bucket. Keep those paths when you copy, and leave out the `.tmp` directory, which holds unfinished uploads.
 
 ## Redis and notifications
 
-| Variable                     | Default         | Description                                                                              |
-| ---------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `REDIS_URL`                  | unset           | Redis connection string. Required by the two features below.                             |
-| `NOTIFICATION_ENABLED`       | `false`         | Turns on the notification queue and worker. Requires `REDIS_URL`.                        |
-| `NOTIFICATION_QUEUE_NAME`    | `notifications` | Name of the queue.                                                                       |
-| `NOTIFICATION_EMAIL_ENABLED` | `false`         | Sends notifications by email. Requires `NOTIFICATION_ENABLED` and `MAIL_ENABLED`.        |
-| `NOTIFICATION_SMS_ENABLED`   | `false`         | SMS channel flag. Requires `NOTIFICATION_ENABLED`.                                       |
-| `REALTIME_REDIS_ENABLED`     | `false`         | Socket.IO Redis adapter, needed before running more than one API replica. Requires `REDIS_URL`. |
+Notifications are always on. Redis changes [how they are delivered](/self-hosting/requirements#notification-delivery) and where the [sign-in limits](/self-hosting/features/sign-in-protection#where-the-counts-are-kept) are counted. Email notifications are a [system setting](/self-hosting/system-settings#email-notifications).
+
+| Variable                   | Default         | Description                                                                              |
+| -------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `REDIS_URL`                | unset           | Redis connection string. When set, notification deliveries go through a queue with retries, and the sign-in limit counters are kept there instead of in the API's memory. Required by `REALTIME_REDIS_ENABLED`. |
+| `NOTIFICATION_QUEUE_NAME`  | `notifications` | Accepted but has no effect: the queue is always named `notifications`.                   |
+| `NOTIFICATION_SMS_ENABLED` | `false`         | Adds an SMS delivery to every notification. SMS is not implemented yet: the delivery is only logged and recorded as sent, and no message goes out. |
+| `REALTIME_REDIS_ENABLED`   | `false`         | Socket.IO Redis adapter, needed before running more than one API replica. Requires `REDIS_URL`. |
+
+## Voice calls
+
+[Voice calls](/self-hosting/features/calls) are off unless all three variables are set. Setting only some of them stops the API at start, and the error names the missing ones. With all three set, an administrator can still [turn new calls off](/self-hosting/system-settings#voice-calls) in the panel.
+
+| Variable             | Default | Description                                                                                                  |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `LIVEKIT_URL`        | unset   | Address the API uses to reach LiveKit, for example `http://livekit:7880`. The API also forwards the browser's call setup there. Must start with `http`, `https`, `ws` or `wss`. |
+| `LIVEKIT_API_KEY`    | unset   | API key shared with the LiveKit server.                                                                      |
+| `LIVEKIT_API_SECRET` | unset   | API secret shared with the LiveKit server. Use at least 32 characters.                                       |
+
+Browsers need no LiveKit address: they reach it under `/livekit/` on the address they opened abinest at. See [Call setup through abinest](/self-hosting/features/calls#call-setup-through-abinest).
+
+The Compose and Swarm files also read these. The API does not.
+
+| Variable                  | Default                          | Description                                                          |
+| ------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `LIVEKIT_IMAGE`           | `livekit/livekit-server:v1.13.11` | LiveKit server image.                                              |
+| `LIVEKIT_NODE_CONSTRAINT` | `node.role == manager`           | Swarm only. Placement constraint of the `livekit` service.          |
+| `LIVEKIT_CONFIG_NAME`     | `livekit-config-v1`              | Swarm only. Change it after editing `livekit.yaml`.                 |
 
 ## Plugins
 
 | Variable                            | Default                       | Description                                                                                       |
 | ----------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------- |
 | `PLUGINS_DIR`                       | `/app/data/plugins` in the image | Directory holding installed plugins. Must be writable. Boot fails if it is not.                |
-| `PLUGIN_REGISTRY_REPO`              | `abinest/plugin-registry`     | GitHub repository, as `<owner>/<name>`, whose default branch holds `index.json`.                  |
-| `PLUGIN_REGISTRY_TOKEN`             | unset                         | GitHub token with read access to the registry and plugin repositories. Only sent to `api.github.com`. |
-| `PLUGIN_REGISTRY_CACHE_TTL_SECONDS` | `300`                         | How long the registry index is cached. `0` disables the cache.                                    |
 | `PLUGINS_WATCH`                     | on in development, off otherwise | Reload a plugin when its build output changes. Meant for plugin development.                  |
 | `PLUGIN_START_TIMEOUT_MS`           | `30000`                       | Time a plugin gets to start.                                                                      |
 | `PLUGIN_STOP_TIMEOUT_MS`            | `5000`                        | Time a plugin gets to stop.                                                                       |
@@ -87,21 +113,12 @@ Off by default. When `MAIL_ENABLED=true`, `MAIL_HOST` is required.
 | `PLUGIN_PING_MAX_MISSES`            | `3`                           | Unanswered pings before the worker is terminated.                                                 |
 | `PLUGIN_WORKER_MAX_OLD_GEN_MB`      | `256`                         | Heap limit per plugin worker, in megabytes.                                                       |
 
-## Update check
-
-| Variable               | Default | Description                                                                                                  |
-| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `UPDATE_CHECK_ENABLED` | `true`  | Show admins a panel banner when a newer stable abinest release exists. Set `false` for air-gapped installs or forks. |
-
-With the check on, the API asks `api.github.com` for the latest release of `abinest/abinest`. It only does this when an admin opens the panel, at most once a day per API replica, and waits 15 minutes before retrying after a failure. The request carries no token and no instance or usage data. The API never checks when `NODE_ENV=development` or when it runs a snapshot or prerelease build.
-
 ## Container
 
-These are read by the container entrypoints, not by the API's validation.
+This is read by the container entrypoint, not by the API's validation.
 
-| Variable                           | Image | Default                 | Description                                                                          |
-| ---------------------------------- | ----- | ----------------------- | ------------------------------------------------------------------------------------ |
-| `skip_migration` / `SKIP_MIGRATION` | api   | `false`                 | `true` skips the database migrations that normally run before the API starts.        |
-| `API_BASE_URL`                     | panel | `/api/v1`               | API base URL the browser uses. Keep the default to stay on the same origin.          |
-| `API_PROXY_TARGET`                 | panel | `http://api:3000`       | Where nginx forwards `/api` and `/socket.io`.                                        |
-| `APP_ENV`                          | panel | `production`            | Environment name exposed to the browser.                                             |
+| Variable                            | Default | Description                                                                  |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `skip_migration` / `SKIP_MIGRATION` | `false` | `true` skips the database migrations that normally run before the API starts. |
+
+The panel has no variables of its own. It always calls the address that served it.

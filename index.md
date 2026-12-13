@@ -6,7 +6,7 @@ hero:
   text: Self-hosted project workspace
   image:
     src: /hero.svg
-    alt: A project containing members, workspaces and rooms
+    alt: A honeycomb of green hexagonal cells, with a few loose cells scattered beside it
   tagline: Projects, members, chat and notifications, extended with plugins. Run it on your own infrastructure.
   actions:
     - theme: brand
@@ -25,7 +25,7 @@ features:
       width: 24
       height: 24
     title: Run it yourself
-    details: Deploy the API and panel with Docker on your own servers, with your own Postgres, storage and mail.
+    details: Deploy a single Docker image on your own servers, with your own Postgres, storage and mail.
   - icon:
       src: /icons/folders.svg
       width: 24

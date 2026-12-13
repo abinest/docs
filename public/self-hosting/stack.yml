@@ -1,9 +1,21 @@
-# abinest Docker Swarm stack: application services only.
-# Postgres (and Redis / MinIO / mail when used) run elsewhere on the network named by EXTERNAL_NETWORK.
+# Docker Swarm stack — application services only. The api service also serves the panel, on 3000.
+# Postgres / Redis / MinIO / mail live in a separate infra stack; attach via EXTERNAL_NETWORK.
 #
-# Usage:
-#   cp swarm.example.env .env        # fill in values
-#   docker compose --env-file .env -f stack.yml config | docker stack deploy -c - abinest
+# Usage (`docker stack` reads the shell environment, not .env, so load the file first; quote any
+# value that contains spaces or shell characters such as & ; |):
+#   cp infra/docker/swarm/.env.example infra/docker/swarm/.env   # fill in values
+#   set -a; . infra/docker/swarm/.env; set +a
+#   docker stack deploy -c infra/docker/swarm/stack.yml abinest
+#
+# Voice calls need all three LIVEKIT_* vars. LIVEKIT_URL is http://livekit:7880. Browsers reach
+# LiveKit's signaling through the application under /livekit, so it needs no address of its own.
+# Open TCP 7881 and UDP 7882 on the firewall of the node that runs livekit: call audio goes
+# straight to it. The ports bypass the routing mesh, so keep it on one node
+# (LIVEKIT_NODE_CONSTRAINT).
+# Without calls, leave the vars unset and delete the `livekit` service and the `configs` block:
+# livekit exits without keys, so Swarm retries it and leaves it down. The api is not affected.
+#
+# The image must already be built/pushed (see infra/docker/api/Dockerfile).
 
 x-deploy-defaults: &deploy_defaults
   restart_policy:
@@ -22,7 +34,7 @@ x-deploy-defaults: &deploy_defaults
 
 services:
   api:
-    image: ${API_IMAGE:-abinest-api:latest}
+    image: ${ABINEST_IMAGE:-ghcr.io/abinest/abinest:latest}
     networks:
       - infra
     ports:
@@ -34,84 +46,90 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: "3000"
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
-      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
-      SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-12}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
-      # Opt-in features (default false). When enabled, API Zod requires the matching vars.
-      STORAGE_ENABLED: ${STORAGE_ENABLED:-false}
+      # fs (default) stores files in the api-data volume; s3 requires the S3 vars.
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-fs}
+      STORAGE_DIR: ${STORAGE_DIR:-}
       STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
       STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
       STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
       STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
       STORAGE_BUCKET: ${STORAGE_BUCKET:-}
       STORAGE_FORCE_PATH_STYLE: ${STORAGE_FORCE_PATH_STYLE:-true}
-      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
-      STORAGE_PRESIGN_EXPIRES_SECONDS: ${STORAGE_PRESIGN_EXPIRES_SECONDS:-900}
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_SECURE: ${MAIL_SECURE:-false}
-      MAIL_USER: ${MAIL_USER:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-abinest <noreply@example.com>}
-      MAIL_APP_NAME: ${MAIL_APP_NAME:-abinest}
-      NOTIFICATION_ENABLED: ${NOTIFICATION_ENABLED:-false}
+      # Notifications are always on. Set REDIS_URL to deliver them through a queue with retries.
       REDIS_URL: ${REDIS_URL:-}
       NOTIFICATION_QUEUE_NAME: ${NOTIFICATION_QUEUE_NAME:-notifications}
-      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
       NOTIFICATION_SMS_ENABLED: ${NOTIFICATION_SMS_ENABLED:-false}
-      # Plugin registry. The token is only needed while plugin repositories are private.
-      PLUGIN_REGISTRY_REPO: ${PLUGIN_REGISTRY_REPO:-abinest/plugin-registry}
-      PLUGIN_REGISTRY_TOKEN: ${PLUGIN_REGISTRY_TOKEN:-}
-      PLUGIN_REGISTRY_CACHE_TTL_SECONDS: ${PLUGIN_REGISTRY_CACHE_TTL_SECONDS:-300}
-      # Admin update banner; set false for air-gapped installs or forks.
-      UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-true}
+      # Voice calls. All three empty: calls are off. A partial set stops the API from booting.
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
       # Keep false while replicas=1. If you scale api, set true and migrate out-of-band.
       skip_migration: "false"
     volumes:
-      # Installed plugins (default PLUGINS_DIR=/app/data/plugins) survive redeploys.
+      # Keeps installed plugins and, with the fs driver, uploaded files across redeploys. The
+      # volume is node-local, and a STORAGE_DIR outside /app/data needs its own volume.
       - api-data:/app/data
     deploy:
       <<: *deploy_defaults
       # Runtime plugin installs assume one replica: each replica writes and launches only its own
-      # installs. Scaling api needs a shared plugin store and a reconcile step first.
+      # installs. Scaling api needs a shared plugin store and a reconcile step first, and
+      # STORAGE_DRIVER=s3 or a shared volume for uploaded files.
       replicas: 1
       resources:
         limits:
           cpus: "1.0"
           memory: 512M
 
-  panel:
-    image: ${PANEL_IMAGE:-abinest-panel:latest}
+  # Signaling (7880) is reached over the overlay network through the api's /livekit/ proxy, and
+  # its webhooks go to `api` on that network.
+  livekit:
+    image: ${LIVEKIT_IMAGE:-livekit/livekit-server:v1.13.11}
+    command: --config /etc/livekit.yaml
     networks:
       - infra
     ports:
-      - target: 8080
-        published: 8080
+      - target: 7881
+        published: 7881
         protocol: tcp
-        mode: ingress
+        mode: host
+      - target: 7882
+        published: 7882
+        protocol: udp
+        mode: host
     environment:
-      # Browser calls same-origin /api/v1; nginx proxies /api → API_PROXY_TARGET.
-      API_BASE_URL: ${PANEL_API_BASE_URL:-/api/v1}
-      API_PROXY_TARGET: ${PANEL_API_PROXY_TARGET:-http://api:3000}
-      APP_ENV: ${APP_ENV:-production}
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-}: ${LIVEKIT_API_SECRET:-}"
+      LIVEKIT_WEBHOOK_API_KEY: ${LIVEKIT_API_KEY:-}
+    configs:
+      - source: livekit
+        target: /etc/livekit.yaml
     deploy:
       <<: *deploy_defaults
+      # The old task must release the host ports before the new one can take them.
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: stop-first
+        failure_action: rollback
       replicas: 1
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 128M
+      placement:
+        constraints:
+          - ${LIVEKIT_NODE_CONSTRAINT:-node.role == manager}
+
+configs:
+  livekit:
+    name: ${LIVEKIT_CONFIG_NAME:-livekit-config-v1}
+    file: ./livekit.yaml
 
 volumes:
   api-data:
 
 networks:
-  # Pre-existing overlay network shared with Postgres. Both services join it so the panel can
-  # reach `api` by service name.
+  # Pre-existing overlay network shared with Postgres. Both services join it so that `api` and
+  # `livekit` reach each other by service name.
   infra:
     external: true
-    name: ${EXTERNAL_NETWORK:-dokploy-network}
+    name: ${EXTERNAL_NETWORK:-abinest-infra}

@@ -51,7 +51,31 @@ abinest pack                  # out/hello-plugin-0.1.0.tgz
 abinest pack --out ../dist    # writes to another folder, created if missing
 ```
 
-`pack` runs the same build first. If the build fails, no archive is written. It then validates the manifest and writes a release-ready archive named `<id>-<version>.tgz`, taken from `plugin.json`.
+`pack` validates the manifest and the [listing items](#listing-items), runs the same build, and writes a release-ready archive named `<id>-<version>.tgz`, taken from `plugin.json`. If a check or the build fails, no archive is written.
+
+### Listing items
+
+A release has to say what the plugin is, so `pack` requires the items below. `build` and `watch` do not.
+
+| Item                                           | Requirement                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| `name`, `description`, `category` in `plugin.json` | All set, with a `category` from the [list](/plugins/manifest#categories).     |
+| `engines.core`                                 | A range that excludes abinest versions older than `0.2.0`.                        |
+| `icon.png` in the plugin root                  | A PNG file of at most 256 KiB.                                                    |
+| `screenshots/`                                 | 1 to 8 files, `.png` or `.webp`, each at most 2 MiB. Hidden files are ignored.    |
+
+The images must be regular files, not links, and their content has to match the file extension. Neither the icon nor the screenshots go into the archive.
+
+`pack` reports everything that is missing or invalid in one message:
+
+```
+the plugin listing is incomplete:
+  - description is missing in plugin.json
+  - icon.png is missing
+  - screenshots/ is missing or not a directory
+```
+
+A `name` or `description` over its length limit, or a malformed `category`, makes the manifest itself invalid. `pack` reports that first, on its own.
 
 ### What is in the archive
 

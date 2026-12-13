@@ -1,11 +1,24 @@
-# abinest single-host stack: Postgres + api + panel. Redis, MinIO and Mailpit are opt-in profiles.
+# Single-host abinest: Postgres + the application (api service, which also serves the panel).
+# Redis, MinIO, Mailpit and voice calls are opt-in profiles.
 #
-# Usage (docker compose reads .env from this directory):
-#   cp compose.example.env .env     # fill in values
-#   docker compose up -d
+# Usage:
+#   cp infra/docker/compose/.env.example infra/docker/compose/.env   # fill in values
+#   docker compose --env-file infra/docker/compose/.env \
+#     -f infra/docker/compose/docker-compose.yml up -d
 #
-# Optional services (also enable the matching *_ENABLED flags in .env):
-#   docker compose --profile redis --profile minio --profile mail up -d
+# Optional services. Redis also needs REDIS_URL, and MinIO needs STORAGE_DRIVER=s3 and the
+# S3 STORAGE_* vars in .env;
+# Mailpit is configured in the panel under Settings > Email (host mailpit, port 1025):
+#   docker compose ... --profile redis --profile minio --profile mail up -d
+#
+# Voice calls (--profile calls) also need all three LIVEKIT_* vars in .env. Set none of them to
+# keep calls off. LIVEKIT_URL is http://livekit:7880. Browsers reach LiveKit's signaling through
+# the application under /livekit, so it needs no address of its own. The key and secret are your
+# own. Use a secret of at least 32 characters (openssl rand -hex 32). Open TCP 7881 and UDP 7882
+# on the host firewall: call audio goes straight to LiveKit, not through the application or a
+# reverse proxy. Browsers allow the microphone only on https, or on http://localhost.
+#
+# The image must be pullable or already built (see infra/docker/api/Dockerfile).
 
 services:
   postgres:
@@ -24,7 +37,7 @@ services:
       retries: 10
 
   api:
-    image: ${API_IMAGE:-abinest-api:latest}
+    image: ${ABINEST_IMAGE:-ghcr.io/abinest/abinest:latest}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -34,54 +47,48 @@ services:
       PORT: "3000"
       # The password is embedded in a URL, so use URL-safe characters (e.g. openssl rand -hex 24).
       DATABASE_URL: postgresql://abinest:${POSTGRES_PASSWORD}@postgres:5432/abinest?schema=public
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
-      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
-      SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-12}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
-      STORAGE_ENABLED: ${STORAGE_ENABLED:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-fs}
+      STORAGE_DIR: ${STORAGE_DIR:-}
       STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
       STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
       STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
       STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
       STORAGE_BUCKET: ${STORAGE_BUCKET:-}
       STORAGE_FORCE_PATH_STYLE: ${STORAGE_FORCE_PATH_STYLE:-true}
-      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
-      STORAGE_PRESIGN_EXPIRES_SECONDS: ${STORAGE_PRESIGN_EXPIRES_SECONDS:-900}
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_SECURE: ${MAIL_SECURE:-false}
-      MAIL_USER: ${MAIL_USER:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-abinest <noreply@example.com>}
-      MAIL_APP_NAME: ${MAIL_APP_NAME:-abinest}
-      NOTIFICATION_ENABLED: ${NOTIFICATION_ENABLED:-false}
+      # Notifications are always on. Set REDIS_URL to deliver them through a queue with retries.
       REDIS_URL: ${REDIS_URL:-}
       NOTIFICATION_QUEUE_NAME: ${NOTIFICATION_QUEUE_NAME:-notifications}
-      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
       NOTIFICATION_SMS_ENABLED: ${NOTIFICATION_SMS_ENABLED:-false}
-      PLUGIN_REGISTRY_REPO: ${PLUGIN_REGISTRY_REPO:-abinest/plugin-registry}
-      PLUGIN_REGISTRY_TOKEN: ${PLUGIN_REGISTRY_TOKEN:-}
-      PLUGIN_REGISTRY_CACHE_TTL_SECONDS: ${PLUGIN_REGISTRY_CACHE_TTL_SECONDS:-300}
-      # Admin update banner; set false for air-gapped installs or forks.
-      UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-true}
+      # Voice calls. All three empty: calls are off. A partial set stops the API from booting.
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    ports:
+      - "3000:3000"
     volumes:
-      # Registry-installed plugins (default PLUGINS_DIR=/app/data/plugins) survive recreates.
+      # Keeps installed plugins and, with the fs driver, uploaded files across recreates.
+      # A STORAGE_DIR outside /app/data needs its own volume.
       - api-data:/app/data
 
-  panel:
-    image: ${PANEL_IMAGE:-abinest-panel:latest}
+  # Only signaling (7880) goes through the api's /livekit/ proxy, so it is not published.
+  livekit:
+    profiles: [calls]
+    image: ${LIVEKIT_IMAGE:-livekit/livekit-server:v1.13.11}
     restart: unless-stopped
-    depends_on:
-      - api
+    command: --config /etc/livekit.yaml
     environment:
-      API_BASE_URL: /api/v1
-      API_PROXY_TARGET: http://api:3000
-      APP_ENV: production
+      # Defaults stay empty: compose interpolates this service even when the profile is off.
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-}: ${LIVEKIT_API_SECRET:-}"
+      LIVEKIT_WEBHOOK_API_KEY: ${LIVEKIT_API_KEY:-}
     ports:
-      - "${PANEL_PORT:-8080}:8080"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
 
   redis:
     profiles: [redis]

@@ -75,12 +75,22 @@ export default defineConfig({
             { text: 'Docker Compose', link: '/self-hosting/docker-compose' },
             { text: 'Docker Swarm', link: '/self-hosting/docker-swarm' },
             { text: 'First admin', link: '/self-hosting/first-admin' },
+            { text: 'System settings', link: '/self-hosting/system-settings' },
             { text: 'Upgrading', link: '/self-hosting/upgrading' },
           ],
         },
         {
           text: 'Features',
-          items: [{ text: 'Plugins', link: '/self-hosting/features/plugins' }],
+          items: [
+            { text: 'Voice calls', link: '/self-hosting/features/calls' },
+            { text: 'Password policy', link: '/self-hosting/features/password-policy' },
+            { text: 'Sign-in protection', link: '/self-hosting/features/sign-in-protection' },
+            {
+              text: 'Email verification and reset',
+              link: '/self-hosting/features/email-verification',
+            },
+            { text: 'Plugins', link: '/self-hosting/features/plugins' },
+          ],
         },
       ],
       '/plugins/': [
@@ -98,6 +108,8 @@ export default defineConfig({
             { text: 'definePlugin', link: '/plugins/server/define-plugin' },
             { text: 'Routes', link: '/plugins/server/routes' },
             { text: 'Embeds', link: '/plugins/server/embeds' },
+            { text: 'Realtime events', link: '/plugins/server/realtime' },
+            { text: 'Host reads', link: '/plugins/server/host-reads' },
           ],
         },
         {
@@ -105,6 +117,9 @@ export default defineConfig({
           items: [
             { text: 'Composer actions', link: '/plugins/panel/composer-actions' },
             { text: 'Embed renderers', link: '/plugins/panel/embeds' },
+            { text: 'Room renderers', link: '/plugins/panel/rooms' },
+            { text: 'Current user', link: '/plugins/panel/current-user' },
+            { text: 'Realtime events', link: '/plugins/panel/realtime' },
             { text: 'Translations', link: '/plugins/panel/i18n' },
           ],
         },

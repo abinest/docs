@@ -28,7 +28,7 @@ export default definePanelPlugin({
 | `id`         | Lowercase letters, digits and single hyphens, starting with a letter, 1 to 64 characters. Unique in your plugin. |
 | `label`      | A key in your [catalog](/plugins/panel/i18n). It is the tooltip and the accessible name.              |
 | `icon`       | A component.                                                                                         |
-| `roomKinds`  | One or more of `CHAT` and `GROUP`. Other room kinds have no embeds.                                  |
+| `roomKinds`  | One or more of `CHAT` and `GROUP`. Other room kinds have no embeds, and [plugin rooms](/plugins/panel/rooms) have no composer. |
 | `onActivate` | Called when the member presses the button. May be async.                                             |
 
 A bad action, such as an unsupported room kind, a duplicate id or a missing handler, fails `setup` and none of your registrations are kept.
@@ -41,6 +41,8 @@ The button sits after the attach button on the composer's icon row, ordered by p
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `roomId`, `roomKind`                      | The room of the composer.                                                                        |
 | `pluginId`, `version`, `api`, `t`, `locale` | The same context your components read. `api` is rooted at your plugin's routes.                |
+| `me()`, `avatarUrl(user, size)`           | The [signed-in user](/plugins/panel/current-user) and avatar URLs.                                |
+| `navigation.openRoom(roomId, options?)`   | Opens a room, optionally with a [query](/plugins/panel/rooms#openroom).                           |
 | `insert(embedId)`                         | Puts a card chip into the member's draft. Returns `false` when it did not.                        |
 | `signal`                                  | An `AbortSignal`. It aborts when the member switches rooms or the composer goes away.            |
 
