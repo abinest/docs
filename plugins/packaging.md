@@ -77,6 +77,12 @@ the plugin listing is incomplete:
 
 A `name` or `description` over its length limit, or a malformed `category`, makes the manifest itself invalid. `pack` reports that first, on its own.
 
+### Preview before a release
+
+A plugin that runs from `PLUGINS_DIR`, for example a symbolic link to your checkout, shows its own `icon.png`, the files in `screenshots/` and `CHANGELOG.md` on the plugins page and on its detail page, with no release. The folder is read with the same rules as above: a PNG icon of at most 256 KiB, up to 8 screenshots of at most 2 MiB taken in name order, and a changelog of at most 256 KiB, all regular files. A file that is missing or fails a check is left out, and the plugin shows a letter avatar instead of an icon.
+
+The files are read on every request and never cached, so replacing a file and reloading the page shows the new one. The registry is not asked, so this also works while it is unreachable. A plugin installed from the registry always shows what the registry published.
+
 ### What is in the archive
 
 The files sit at the root of the archive, and which ones are included depends on the manifest:
