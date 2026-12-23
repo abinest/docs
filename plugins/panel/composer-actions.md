@@ -2,7 +2,7 @@
 
 A panel plugin can add a button to the message composer. The host draws the button. When a member presses it, your handler runs, and you show whatever you need, usually a dialog.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ```ts
 import { definePanelPlugin } from "@abinest/plugin-sdk-panel";

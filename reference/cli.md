@@ -74,7 +74,7 @@ Runs the build again whenever a source file changes, until you stop it with `Ctr
 
 Validates the manifest and the listing items, builds and writes a release archive.
 
-The listing items are `name`, `description` and `category` in `plugin.json`, an `engines.core` range that excludes abinest older than `0.2.0`, `icon.png` and a `screenshots/` folder. See [Listing items](/plugins/packaging#listing-items).
+The listing items are `name`, `description` and `category` in `plugin.json`, an [`engines` range](/plugins/manifest#engines) that starts at `0.2.0` or newer, `icon.png` and a `screenshots/` folder. See [Listing items](/plugins/packaging#listing-items).
 
 | Option         | Meaning                                                                                  |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -94,4 +94,15 @@ The migration lands in `prisma/migrations/`. The plugin applies it when it start
 
 ## Checks the commands make
 
-`build`, `watch` and `pack` check `engines.sdk` in `plugin.json` against the `@abinest/plugin-sdk-server` installed in the plugin. A mismatch fails the command and writes nothing. A missing SDK, or one at version `0.0.0`, only warns. No command checks `engines.core` against an instance, because the CLI does not know which instance you will run on. `pack` only rejects a range that allows a version older than `0.2.0`. See [Manifest](/plugins/manifest#engines).
+`build`, `watch` and `pack` read one range from `plugin.json`: `engines.abinest`, or `engines.core` when the manifest uses the deprecated keys. `engines.sdk` is not checked.
+
+| Situation | `build` and `watch` | `pack` |
+| --------- | ------------------- | ------ |
+| The installed `@abinest/plugin-sdk-server` is older than the lower bound of the range | Fail | Fails |
+| `@abinest/plugin-sdk-server` cannot be found | Warn | Warns |
+| The range starts below the minimum supported version, `0.2.0` | Warn | Fails |
+| The manifest uses the deprecated `engines.core` and `engines.sdk` | Warn | Warns |
+| The range has an upper bound | No message | Warns |
+| `engines.abinest` allows a version older than `0.3.0`, which cannot read that key | No message | Warns |
+
+A command that fails writes nothing. No command checks the range against an instance, because the CLI does not know which instance you will run on, and none looks for deprecated API in your code. See [Manifest](/plugins/manifest#engines) and [Compatibility](/plugins/compatibility).

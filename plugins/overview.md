@@ -43,7 +43,7 @@ You write TypeScript against two SDKs and build it with the `abinest` command li
 
 1. **Installed.** An administrator installs a release from the registry, or the folder is placed in the instance's plugins directory.
 2. **Discovered.** On start the API scans the plugins directory and reads each `plugin.json`. A new plugin is enabled by default. A folder whose name differs from the manifest `id` is skipped.
-3. **Checked.** The manifest's `engines` ranges must match the versions the instance runs. A plugin that does not match is not started.
+3. **Checked.** The lower bound of the manifest's `engines` range must be between the minimum supported version and the abinest version the instance runs. Otherwise the plugin is not started. See [Compatibility](/plugins/compatibility).
 4. **Prepared.** If the manifest asks for a persona, the instance creates the plugin's account. If it asks for storage, the instance creates the plugin's Postgres schema.
 5. **Started.** The plugin runs in its own worker thread and your `start` function is called. Routes and commands you register during `start` go live together once it returns, or not at all if anything is invalid.
 6. **Stopped.** Disabling a plugin, or stopping the API, calls your optional `stop` function. Disabling keeps the plugin's data.

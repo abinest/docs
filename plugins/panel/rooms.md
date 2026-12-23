@@ -2,7 +2,7 @@
 
 A plugin can add its own kind of room to a workspace. Your server declares a room type, your panel entry registers a renderer for it, and a project administrator can then create rooms of that type. The panel draws the room header and your component draws everything below it.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 Declare the type on the server, in [`start`](/plugins/server/define-plugin#room-types):
 

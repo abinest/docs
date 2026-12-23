@@ -2,7 +2,7 @@
 
 A panel plugin can read who is signed in and build avatar URLs without calling its own backend, for example to mark the member's own items, show their name and avatar, or show controls meant for platform admins.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ```vue
 <script setup lang="ts">

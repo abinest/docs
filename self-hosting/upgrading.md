@@ -8,6 +8,18 @@ Admins see a banner at the top of the panel when a newer stable release is avail
 
 The API checks GitHub at most once a day and only after an admin opens the panel. To turn the check off, for example on an air-gapped server, switch off **Check for updates** under [Settings > General](/self-hosting/system-settings#updates).
 
+## Upgrading to 0.3
+
+### Plugins
+
+0.3 changes how a plugin's version range is checked. Only the lowest version in the range counts, and the upper bound is ignored. A plugin made for 0.2, for example one that declares `^0.2.0`, keeps running.
+
+**This is a breaking change** for a plugin whose `engines.core` allows a version older than `0.2.0`, such as `*`, `<1.0.0` or `>=0.1.0`. It is no longer started. Install a newer release of the plugin, or see [how to find stopped plugins](/self-hosting/features/plugins#finding-stopped-plugins-after-an-upgrade).
+
+Plugins can now declare `engines.abinest` in place of `engines.core` and `engines.sdk`. The API logs a warning for each plugin that still uses the [old keys](/self-hosting/features/plugins#plugins-with-the-old-keys). You do not need to act on it. `engines.sdk` is no longer checked, so it cannot stop a plugin.
+
+A plugin release that declares `engines.abinest` does not run on 0.2. Keep that in mind if you may [roll back](#rolling-back).
+
 ## Upgrading to 0.2
 
 0.2 changes [how abinest is deployed](#one-image-and-one-port): one image replaces two. By default [every file type can be uploaded](#file-uploads). It also moves several settings from environment variables to the [System settings](/self-hosting/system-settings) page, and [renames the server secret](#the-server-secret). **All four are breaking changes.** The API no longer reads the old variables. It does not import their values and does not warn you about them: after the upgrade every moved setting has its default until an administrator saves it.
@@ -145,7 +157,7 @@ The IP limits need abinest to see each person's address. Before you upgrade, che
 
 1. Back up the database. Migrations run automatically and a rollback to an older image does not undo them. Back up uploaded files at the same time: the `api-data` volume with the `fs` driver, or the bucket with `s3`.
 2. Read the release notes for every version between yours and the target.
-3. Check your plugins. Each plugin declares which API and SDK versions it supports. After the upgrade, a plugin whose range no longer matches is not started. Look for a newer release of it first.
+3. Check your plugins. A plugin stops after the upgrade only when the target release no longer supports the version it declares. The release notes say when that is the case. Look for a newer release of the plugin first. See [Compatibility](/self-hosting/features/plugins#compatibility).
 4. Decide about password expiry when you upgrade to 0.2. Passwords expire 90 days after the upgrade by default, so everyone who has not changed theirs by then must do so on the same day. See [Passwords and email addresses](#passwords-and-email-addresses).
 5. Know that the upgrade to 0.2 marks every existing user as verified, so nobody is asked for a code, even if you turn [email verification](/self-hosting/features/email-verification) on afterwards.
 6. Check that your reverse proxy passes on the client's address. See [Sign-in limits](#sign-in-limits).
@@ -180,7 +192,7 @@ Swarm starts the new task before it stops the old one, and rolls back by itself 
 
 1. The API container runs pending migrations with `prisma migrate deploy`, then starts the API.
 2. If a migration fails, the container exits and does not start the API.
-3. Plugins are discovered and started. Ones that no longer match the new versions are skipped with a warning, and their install record is kept.
+3. Plugins are discovered and started. Ones that are not [compatible](/self-hosting/features/plugins#compatibility) with the new version are skipped with an error in the log, and their install record is kept.
 
 To skip migrations, set `skip_migration=true`. Only do this when you run them some other way, for example if you scale the API.
 
@@ -198,4 +210,6 @@ To return to 0.1, also restore the old Compose or stack file, both 0.1 images an
 
 A pre-release build from before the [sign-in limits](#sign-in-limits) cannot read Security settings saved after them. It uses the defaults for the whole tab, so email verification is off and the session and password settings are the default ones, until you save them again.
 
-A skipped plugin needs no action when you roll back: it starts again once its range matches.
+A plugin that the newer version skipped needs no action when you roll back: it starts again when the older version accepts its range.
+
+A plugin that declares `engines.abinest` does not run after a rollback to 0.2, which cannot read that key. This includes a plugin that you updated to such a release while you ran 0.3. It runs again when you return to 0.3.

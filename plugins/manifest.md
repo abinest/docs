@@ -9,7 +9,7 @@ Every plugin has a `plugin.json` at its root. It tells the instance who the plug
   "name": "Hello",
   "description": "Says hello and remembers who did.",
   "category": "other",
-  "engines": { "core": "^0.2.0", "sdk": "^0.2.0" },
+  "engines": { "abinest": ">=0.3.0" },
   "persona": { "name": "Hello" },
   "storage": true,
   "ui": true
@@ -24,7 +24,7 @@ The manifest is strict: an unknown field is an error, and so is a missing requir
 | -------------- | -------- | ------- | ---------------------------------------------------------------------------------------- |
 | `id`           | Yes      | string  | Unique plugin id. Lowercase letters, digits and single hyphens, starting with a letter, up to 64 characters. |
 | `version`      | Yes      | string  | `major.minor.patch`. No pre-release or build suffix.                                     |
-| `engines`      | Yes      | object  | The versions of abinest and of the server SDK the plugin works with.                     |
+| `engines`      | Yes      | object  | The oldest abinest version the plugin works with. See [`engines`](#engines).             |
 | `name`         | No       | string  | The name shown on the Plugins page, 1 to 80 characters. `abinest pack` requires it.      |
 | `description`  | No       | string  | What the plugin does, 1 to 200 characters. `abinest pack` requires it.                   |
 | `category`     | No       | string  | One of the [categories](#categories). `abinest pack` requires it.                        |
@@ -64,19 +64,32 @@ abinest 0.1 does not know these fields. Because the manifest is strict, a 0.1 in
 
 ## `engines`
 
-Both ranges are required. They are semver ranges, such as `^0.1.0` or `>=0.1.0 <1.0.0`. A missing, empty or invalid range invalidates the manifest.
+`engines.abinest` declares the oldest abinest version the plugin works with, as a semver range:
 
-| Range         | Checked against                                                     |
-| ------------- | ------------------------------------------------------------------- |
-| `engines.core` | The version of the instance's API (`@abinest/api`).                |
-| `engines.sdk`  | The version of `@abinest/plugin-sdk-server` installed on the instance. |
+```json
+"engines": { "abinest": ">=0.3.0" }
+```
 
-The instance checks both whenever it starts a plugin: at boot, when the plugin is enabled and when it is reloaded. A plugin that does not match is not started, a warning names the range and the instance version, and nothing is created for it. Its record and `enabled` value are kept, and it shows as not running.
+The instance reads only the lower bound of the range. It starts the plugin when the lower bound is at least the minimum supported version, `0.2.0`, and at most the version the instance runs. An upper bound is ignored, so write a `>=` range. [Compatibility](/plugins/compatibility) explains when the minimum supported version rises and how to choose the lower bound.
 
-- Only the `major.minor.patch` part of a version is compared. A host on `0.1.0-snapshot-20261117` counts as `0.1.0` and satisfies `^0.1.0`.
-- `*` matches every version. It leaves compatibility entirely to you.
-- `abinest build`, `watch` and `pack` check `engines.sdk` against the SDK installed in your plugin. If it does not match, they fail and write nothing.
-- No command checks `engines.core` against an instance. `abinest pack` only requires that the range excludes versions older than `0.2.0`, for example `^0.2.0` or `>=0.2.0`.
+The instance checks this whenever it starts a plugin: at boot, when the plugin is enabled and when it is reloaded. For a plugin that does not pass, it logs an error with the range and the version that ruled it out, and creates nothing. The plugin's record and `enabled` value are kept, and it shows as not running.
+
+- Only the `major.minor.patch` part of a version is compared. An instance on `0.3.0-snapshot-20261224` counts as `0.3.0`.
+- A range that allows versions older than `0.2.0`, such as `*`, `<1.0.0` or `>=0.1.0`, is below the minimum supported version. The plugin does not start.
+- A missing, empty or invalid range invalidates the manifest.
+- `abinest build`, `watch` and `pack` compare the range with the SDK installed in your plugin, and `pack` rejects a range below the minimum supported version. See [Packaging](/plugins/packaging#sdk-compatibility-check).
+
+### Deprecated keys
+
+Before 0.3, a manifest declared two ranges, `engines.core` and `engines.sdk`. Both are deprecated. They still work, with these rules:
+
+- `engines` holds either `abinest`, or both `core` and `sdk`. Any other combination invalidates the manifest.
+- `engines.core` is checked in the same way as `engines.abinest`. `engines.sdk` must be a valid range, but nothing checks it against a version. A plugin that needs a newer SDK API has to say so in `engines.core`.
+- The instance logs a warning when it starts a plugin with the old keys, once per plugin until the API restarts. `abinest build`, `watch` and `pack` warn too.
+
+::: warning abinest 0.2 cannot read `engines.abinest`
+A 0.2 instance does not find a plugin that declares `engines.abinest`. While your plugin must run on 0.2, keep the old keys: `"engines": { "core": ">=0.2.0", "sdk": ">=0.2.0" }`.
+:::
 
 ## `persona`
 

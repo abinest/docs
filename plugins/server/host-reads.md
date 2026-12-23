@@ -2,7 +2,7 @@
 
 A plugin can look up users, projects, rooms and the people in them through the host. Use these lookups to turn stored user ids into names, to offer a person picker, or to list who belongs to a room. All of them only read: nothing is changed and no event is sent.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ```ts
 const [author] = await app.users.get([card.authorId]);

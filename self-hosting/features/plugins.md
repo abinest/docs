@@ -114,9 +114,40 @@ If the API stops in the middle of an update, it restores the previous version fr
 
 ## Compatibility
 
-Each plugin declares which versions of the API (`engines.core`) and of the plugin SDK (`engines.sdk`) it works with. The API checks both when it starts, when a plugin is enabled and when it reloads.
+Each plugin declares the oldest abinest version it works with, as `engines.abinest` in its `plugin.json`. The API starts a plugin when that version is at least the minimum supported version, `0.2.0`, and at most the version you run. It checks this when it starts, when a plugin is enabled and when it reloads.
 
-A plugin that does not match is not started, and a warning names the plugin, the field, the range and your version. Its install record and `enabled` value are kept, and it shows as not running. After you upgrade abinest, check the logs for these warnings.
+A plugin therefore keeps running after an upgrade. The exception is a release that removes plugin API: it raises the minimum supported version, and plugins that declare an older version stop until they are updated. The release notes announce it. [Compatibility](/plugins/compatibility) has the details for plugin developers.
+
+A plugin that does not pass is not started. Its install record, data and `enabled` value are kept.
+
+### Finding stopped plugins after an upgrade
+
+1. Open [the Plugins page](#the-plugins-page) and look for plugins in the state **Failed to start**. A plugin placed in `PLUGINS_DIR` by hand always shows as **Local**, so check the log for those.
+2. Search the API log for `not started`. The line names the plugin and the reason:
+
+   ```
+   plugin hello-plugin not started: engines.core >=0.1.0 is below the minimum supported version 0.2.0
+   plugin hello-plugin not started: engines.abinest >=0.4.0 needs abinest 0.4.0 or newer, host is 0.3.0
+   ```
+
+3. Act on the reason:
+
+   | The log says                            | What to do                                                                                  |
+   | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | `is below the minimum supported version` | Update the plugin. If no newer release is compatible, ask its developer for one.            |
+   | `needs abinest X or newer`              | Upgrade abinest to that version.                                                            |
+
+A disabled plugin is not checked until you enable it, so it does not appear in the log.
+
+### Plugins with the old keys
+
+Plugins written for 0.2 declare `engines.core` and `engines.sdk` instead of `engines.abinest`. They still work, and only `engines.core` is checked. When the API starts such a plugin, it logs a warning, once per plugin until the API restarts:
+
+```
+plugin hello-plugin declares the deprecated engines.core and engines.sdk: replace them with engines.abinest
+```
+
+You do not need to do anything. The warning is for the plugin's developer.
 
 ## Isolation and limits
 

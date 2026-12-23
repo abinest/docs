@@ -2,7 +2,7 @@
 
 An embed is an interactive card, such as a poll, that a member places inside their own message. The host stores only a link to it. The state of the card stays in your plugin.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ## Creating an embed
 

@@ -38,7 +38,12 @@ The panel provides its own copy of `vue` and `naive-ui`, and your panel entry us
 
 ### SDK compatibility check
 
-`build`, `watch` and `pack` check your manifest's `engines.sdk` range against the `@abinest/plugin-sdk-server` version installed in the plugin. If it does not match, the command fails and writes nothing. If the SDK cannot be found, or its version is `0.0.0`, you get a warning and the build continues.
+`build`, `watch` and `pack` compare the lower bound of your manifest's [`engines.abinest`](/plugins/manifest#engines) range with the `@abinest/plugin-sdk-server` version installed in the plugin. With the deprecated keys they use `engines.core`.
+
+- If the installed SDK is older than the lower bound, the command fails and writes nothing. Upgrade the SDK or lower the range. A newer SDK passes.
+- If the SDK cannot be found, you get a warning and the build continues.
+
+The commands also warn about the deprecated `engines.core` and `engines.sdk`. `build` and `watch` warn about a range that starts below the minimum supported version, `0.2.0`, because no instance starts such a plugin. `pack` [rejects it](#listing-items).
 
 ### Watch
 
@@ -60,7 +65,7 @@ A release has to say what the plugin is, so `pack` requires the items below. `bu
 | Item                                           | Requirement                                                                       |
 | ---------------------------------------------- | --------------------------------------------------------------------------------- |
 | `name`, `description`, `category` in `plugin.json` | All set, with a `category` from the [list](/plugins/manifest#categories).     |
-| `engines.core`                                 | A range that excludes abinest versions older than `0.2.0`.                        |
+| `engines.abinest`, or the deprecated `engines.core` | A range that starts at the minimum supported version, `0.2.0`, or newer.     |
 | `icon.png` in the plugin root                  | A PNG file of at most 256 KiB.                                                    |
 | `screenshots/`                                 | 1 to 8 files, `.png` or `.webp`, each at most 2 MiB. Hidden files are ignored.    |
 
@@ -76,6 +81,13 @@ the plugin listing is incomplete:
 ```
 
 A `name` or `description` over its length limit, or a malformed `category`, makes the manifest itself invalid. `pack` reports that first, on its own.
+
+### Range warnings
+
+`pack` also warns about two kinds of `engines` range. The archive is still written.
+
+- **A range with an upper bound**, such as `>=0.3.0 <1.0.0`. Instances ignore the upper bound. Use `>=0.3.0`.
+- **An `engines.abinest` range that allows a version older than `0.3.0`.** abinest 0.2 cannot read `engines.abinest`, so the plugin does not run there. Use `>=0.3.0`, or the [deprecated keys](/plugins/manifest#deprecated-keys) if the plugin must run on 0.2.
 
 ### Preview before a release
 

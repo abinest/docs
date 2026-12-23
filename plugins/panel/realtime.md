@@ -2,7 +2,7 @@
 
 A component of your plugin opens a **channel** that your server [registered](/plugins/server/realtime) and receives the events published to it, for example to update a plugin room or an embed card.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 The plugin context gives your components a `realtime` object. Read it with `usePluginContext()` inside a component the panel renders for you.
 
