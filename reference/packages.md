@@ -11,6 +11,7 @@ abinest publishes its shared packages under the `@abinest` scope on the GitHub P
 | `@abinest/cli`               | Create, build and pack plugins. See the [CLI reference](/reference/cli).         |
 | `@abinest/contracts`         | Shared schemas and types: the manifest schema, error codes, pagination.          |
 | `@abinest/logger`            | The logger the API uses.                                                         |
+| `@abinest/api-baseline`      | Compare a package's public types with its last release. The SDKs use it.         |
 | `@abinest/eslint-config`     | The shared ESLint configuration.                                                 |
 | `@abinest/tsconfig`          | The shared TypeScript configuration.                                             |
 
