@@ -54,7 +54,7 @@ For reference, this is what an instance reads.
           "manifest": {
             "id": "hello-plugin",
             "version": "0.2.0",
-            "engines": { "core": "^0.1.0", "sdk": "^0.1.0" },
+            "engines": { "abinest": ">=0.3.0" },
             "persona": { "name": "Hello" },
             "storage": true,
             "ui": true

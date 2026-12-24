@@ -100,6 +100,7 @@ export default defineConfig({
             { text: 'Overview', link: '/plugins/overview' },
             { text: 'Quickstart', link: '/plugins/quickstart' },
             { text: 'Manifest', link: '/plugins/manifest' },
+            { text: 'Compatibility', link: '/plugins/compatibility' },
           ],
         },
         {

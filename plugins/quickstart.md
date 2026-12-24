@@ -70,7 +70,7 @@ Sign in as an administrator and check that the plugin is running:
 - `GET /api/v1/ext/hello-plugin/ping` returns `{ "userId": "<your id>" }`.
 - Open a chat room, type `/` in the empty message field, pick `hello` and send. Typing `/hello` by hand does not run the command. The plugin replies as **Hello**, and the room header shows the button that lists the calls.
 
-If `running` is `false`, check the API log. The usual causes are an `engines` range that does not match your instance, a folder name that is not the plugin `id`, and a missing `dist/index.js`.
+If `running` is `false`, check the API log. The usual causes are an [`engines` range](/plugins/manifest#engines) that starts below `0.2.0` or above your instance's version, a folder name that is not the plugin `id`, and a missing `dist/index.js`.
 
 ## Develop with rebuilds
 

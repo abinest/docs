@@ -81,7 +81,7 @@ The `cmd` argument holds `name`, `args` (the text after the command token, trimm
 app.rooms.registerType({ type: "board" });
 ```
 
-A room type lets project administrators add rooms that your plugin draws. It needs `ui: true` in the manifest and a [room renderer](/plugins/panel/rooms) with the same `type`. It needs `engines.sdk` `^0.2.0`.
+A room type lets project administrators add rooms that your plugin draws. It needs `ui: true` in the manifest and a [room renderer](/plugins/panel/rooms) with the same `type`. It needs abinest `0.2.0` or newer.
 
 | Rule   | Detail                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------ |

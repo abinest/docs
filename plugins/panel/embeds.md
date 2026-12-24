@@ -2,7 +2,7 @@
 
 When a message holds a `<plugin:id>` token for one of your embeds, the panel draws your component at the position of the token. The text around the token renders as usual.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ```ts
 ctx.embeds.registerRenderer({ kind: "poll", component: PollCard });

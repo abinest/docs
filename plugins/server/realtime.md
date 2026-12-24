@@ -2,7 +2,7 @@
 
 A plugin can push live events to the people who are looking at something, so a board, a game table or a poll card updates without a reload. It does this through **channels**: your plugin declares a channel, decides who may subscribe to it and publishes to it. The host does not store events. The state stays in your plugin.
 
-These APIs need `engines.sdk` `^0.2.0`.
+These APIs need abinest `0.2.0` or newer.
 
 ## Registering a channel
 
